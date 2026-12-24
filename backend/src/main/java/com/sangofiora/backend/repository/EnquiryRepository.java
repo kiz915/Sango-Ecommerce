@@ -11,4 +11,6 @@ import java.util.UUID;
 public interface EnquiryRepository extends JpaRepository<Enquiry, UUID> {
 
     List<Enquiry> findAllByOrderByCreatedAtDesc();
+
+    long countByIsResolvedFalse();
 }

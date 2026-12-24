@@ -26,11 +26,11 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private static final int MAX_ENTRIES = 50_000;
 
     // Route-specific limits (requests per minute per IP)
-    private static final int LIMIT_AUTH_ADMIN = 15;
-    private static final int LIMIT_ORDERS = 10;
-    private static final int LIMIT_PAYMENTS = 20;
+    private static final int LIMIT_ADMIN_SIGNED_OUT = 15;
+    private static final int LIMIT_ADMIN = 300;
     private static final int LIMIT_CONTACT = 5;
-    private static final int LIMIT_UPLOADS = 10;
+    private static final int LIMIT_CHECKOUT = 10;
+    private static final int LIMIT_CATALOG = 1200; // the web server reads products for every visitor
     private static final int LIMIT_GENERAL = 120;
 
     private final Map<String, ConcurrentLinkedDeque<Long>> requestLog = new ConcurrentHashMap<>();
@@ -54,8 +54,9 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         }
 
         String clientIp = resolveClientIp(request);
-        int maxAllowed = resolveLimit(path, request.getMethod());
-        String bucketKey = pathCategory(path) + ":" + clientIp;
+        String category = pathCategory(path, request);
+        int maxAllowed = resolveLimit(category);
+        String bucketKey = category + ":" + clientIp;
 
         long now = System.currentTimeMillis();
         maybeCleanup(now);
@@ -73,10 +74,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             response.setStatus(429);
             response.setContentType("application/json");
             response.setHeader("Retry-After", "60");
-            response.getWriter().write(String.format(
-                    "{\"error\":\"Too Many Requests\",\"message\":\"Rate limit exceeded for %s. Please retry in 60 seconds.\"}",
-                    pathCategory(path)
-            ));
+            response.getWriter().write("{\"error\":\"Too many tries. Please wait a minute and try again.\"}");
             return;
         }
 
@@ -84,29 +82,29 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private int resolveLimit(String path, String method) {
-        if (path.startsWith("/api/admin")) return LIMIT_AUTH_ADMIN;
-        if (path.startsWith("/api/orders") && "POST".equalsIgnoreCase(method)) return LIMIT_ORDERS;
-        if (path.startsWith("/api/payments")) return LIMIT_PAYMENTS;
-        if (path.startsWith("/api/contact")) return LIMIT_CONTACT;
-        if (path.contains("upload-image")) return LIMIT_UPLOADS;
-        return LIMIT_GENERAL;
+    private static int resolveLimit(String category) {
+        return switch (category) {
+            case "admin-signed-out" -> LIMIT_ADMIN_SIGNED_OUT;
+            case "admin" -> LIMIT_ADMIN;
+            case "contact" -> LIMIT_CONTACT;
+            case "checkout", "find" -> LIMIT_CHECKOUT;
+            case "catalog", "webhooks" -> LIMIT_CATALOG;
+            default -> LIMIT_GENERAL;
+        };
     }
 
-    private String pathCategory(String path) {
-        if (path.startsWith("/api/admin")) return "admin";
-        if (path.startsWith("/api/orders")) return "orders";
-        if (path.startsWith("/api/payments")) return "payments";
+    private static String pathCategory(String path, HttpServletRequest request) {
+        if (path.startsWith("/api/admin")) return request.getHeader("Authorization") == null ? "admin-signed-out" : "admin";
         if (path.startsWith("/api/contact")) return "contact";
-        if (path.contains("upload-image")) return "uploads";
+        if (path.equals("/api/checkout")) return "checkout";
+        if (path.equals("/api/orders/find")) return "find";
+        if (path.startsWith("/api/webhooks")) return "webhooks";
+        if (path.startsWith("/api/products") || path.startsWith("/api/pages") || path.equals("/api/shop")) return "catalog";
         return "general";
     }
 
     private String resolveClientIp(HttpServletRequest request) {
-        String xForwardedFor = request.getHeader("X-Forwarded-For");
-        if (xForwardedFor != null && !xForwardedFor.isBlank()) {
-            return xForwardedFor.split(",")[0].trim();
-        }
+        // Railway's edge overwrites X-Real-IP. X-Forwarded-For can carry caller-supplied values, so it is never trusted.
         String xRealIp = request.getHeader("X-Real-IP");
         if (xRealIp != null && !xRealIp.isBlank()) {
             return xRealIp.trim();

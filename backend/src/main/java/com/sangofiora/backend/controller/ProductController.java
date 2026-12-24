@@ -1,7 +1,8 @@
 package com.sangofiora.backend.controller;
 
-import com.sangofiora.backend.model.Product;
+import com.sangofiora.backend.dto.ProductView;
 import com.sangofiora.backend.service.ProductService;
+import com.sangofiora.backend.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -13,31 +14,26 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ProductController {
 
-    private final ProductService productService;
+    private final ProductService products;
+    private final ReviewService reviews;
 
     @GetMapping
-    public ResponseEntity<List<Product>> getProducts(
-            @RequestParam(required = false) String category,
-            @RequestParam(required = false) String search
-    ) {
-        if (search != null && !search.trim().isEmpty()) {
-            return ResponseEntity.ok(productService.searchProducts(search));
-        }
-        if (category != null && !category.trim().isEmpty() && !"all".equalsIgnoreCase(category)) {
-            return ResponseEntity.ok(productService.getProductsByCategory(category));
-        }
-        return ResponseEntity.ok(productService.getAllActiveProducts());
+    public List<ProductView> list(@RequestParam(required = false) String category, @RequestParam(required = false) String search) {
+        return products.list(category, search);
     }
 
     @GetMapping("/{slug}")
-    public ResponseEntity<Product> getProductBySlug(@PathVariable String slug) {
-        return productService.getProductBySlug(slug)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+    public ResponseEntity<ProductView> one(@PathVariable String slug) {
+        return products.active(slug).map(ResponseEntity::ok).orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{slug}/reviews")
+    public List<ReviewService.PublicReview> reviews(@PathVariable String slug) {
+        return reviews.published(slug);
     }
 
     @GetMapping("/categories")
-    public ResponseEntity<List<String>> getCategories() {
-        return ResponseEntity.ok(productService.getAllCategories());
+    public List<String> categories() {
+        return products.categories();
     }
 }

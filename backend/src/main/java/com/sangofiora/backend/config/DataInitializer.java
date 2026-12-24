@@ -2,131 +2,81 @@ package com.sangofiora.backend.config;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.sangofiora.backend.model.Coupon;
-import com.sangofiora.backend.model.Product;
-import com.sangofiora.backend.repository.CouponRepository;
-import com.sangofiora.backend.repository.ProductRepository;
+import com.sangofiora.backend.model.*;
+import com.sangofiora.backend.repository.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.core.io.Resource;
-import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
 
-import java.io.InputStream;
-import java.math.BigDecimal;
-import java.util.ArrayList;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 
+/** Fills the throwaway in-memory database with demo data. The real shop's data is never written here. */
 @Component
 @RequiredArgsConstructor
 @Slf4j
 public class DataInitializer implements CommandLineRunner {
 
-    private final ProductRepository productRepository;
-    private final CouponRepository couponRepository;
-    private final ResourceLoader resourceLoader;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ProductRepository products;
+    private final CouponRepository coupons;
+    private final ProductImageRepository images;
+    private final ShopSettingsRepository shopSettings;
+    private final SitePageRepository pages;
+    private final AppProperties properties;
+
+    @Value("${spring.datasource.url:}")
+    private String databaseUrl;
 
     @Override
-    public void run(String... args) {
-        seedProductsIfEmpty();
-        seedCouponsIfEmpty();
+    public void run(String... args) throws IOException {
+        if (!databaseUrl.startsWith("jdbc:h2:") || products.count() > 0) return;
+
+        ShopSettings shop = shopSettings.current();
+        shop.setName("Sango Fiora");
+        shop.setPhone("+91 90000 00000");
+        shop.setEmail("shop@example.com");
+        shop.setAddress("Demo address, Salem, Tamil Nadu");
+        shopSettings.save(shop);
+
+        coupons.saveAll(List.of(
+                Coupon.builder().code("WELCOME10").percent(10).label("10% off your first order").minSubtotal(0).isActive(true)
+                        .firstTimeOnly(true).timesUsed(0).build(),
+                Coupon.builder().code("BULK20").percent(20).label("20% off big orders").minSubtotal(5000).isActive(true).timesUsed(0).build()));
+
+        String[] titles = {"About", "Delivery", "Returns", "Privacy", "Terms"};
+        for (int i = 0; i < titles.length; i++) {
+            pages.save(SitePage.builder().slug(titles[i].toLowerCase()).title(titles[i]).position(i)
+                    .body("## Demo text\n\nEdit this page in the admin. It accepts **bold**, lists and [links](/shop).").build());
+        }
+
+        Path demo = Path.of("uploads/demo/products.json");
+        if (!Files.exists(demo)) return;
+        for (JsonNode n : new ObjectMapper().readTree(demo.toFile()).path("products")) addProduct(n);
+        log.info("Added {} demo products", products.count());
     }
 
-    private void seedProductsIfEmpty() {
-        if (productRepository.count() > 0) {
-            log.info("Products already present in database (count: {}). Ensuring realistic stock levels...", productRepository.count());
-            // Ensure some items have low stock (2 or 3) for the low-stock alert badge
-            List<Product> prods = productRepository.findAll();
-            boolean updated = false;
-            for (Product p : prods) {
-                int hash = Math.abs(p.getSlug().hashCode());
-                if (hash % 11 == 0 && (p.getStock() == null || p.getStock() > 5)) {
-                    p.setStock(2);
-                    updated = true;
-                } else if (hash % 7 == 0 && (p.getStock() == null || p.getStock() > 5)) {
-                    p.setStock(3);
-                    updated = true;
-                }
+    private void addProduct(JsonNode n) {
+        String slug = n.path("slug").asText();
+        int price = n.path("price").asInt();
+        int stock = 2 + Math.floorMod(slug.hashCode(), 20);
+        Product p = products.save(Product.builder().slug(slug).name(n.path("name").asText()).variant(n.path("variant").asText(""))
+                .category(n.path("category").asText()).size(n.path("size").asText()).potIncluded(n.path("potIncluded").asBoolean(true))
+                .price(price).mrp(price).discount(0).image("").description("").stock(stock).isActive(true).isSoldOut(false).build());
+        // slug__1.webp is the cut-out, slug__2.webp the second photo
+        for (int k = 1; k <= 2; k++) {
+            String file = slug + "__" + k + ".webp";
+            if (!Files.exists(Path.of(properties.getUpload().getDir(), file))) continue;
+            String url = "/uploads/plants/" + file;
+            images.save(ProductImage.builder().productId(p.getId()).url(url).altText(p.getName()).kind("IMAGE")
+                    .position(k - 1).cutout(k == 1).build());
+            if (p.getImage().isEmpty()) {
+                p.setImage(url);
+                products.save(p);
             }
-            if (updated) {
-                productRepository.saveAll(prods);
-                log.info("Realistic low-stock levels calibrated for urgent items.");
-            }
-            return;
         }
-
-        try {
-            Resource resource = resourceLoader.getResource("classpath:data/plants.json");
-            if (!resource.exists()) {
-                log.warn("classpath:data/plants.json not found. Skipping product seed.");
-                return;
-            }
-
-            try (InputStream is = resource.getInputStream()) {
-                JsonNode root = objectMapper.readTree(is);
-                JsonNode productsNode = root.get("products");
-
-                if (productsNode != null && productsNode.isArray()) {
-                    List<Product> products = new ArrayList<>();
-                    for (JsonNode node : productsNode) {
-                        int stock = node.path("stock").asInt(0);
-                        if (stock == 0) {
-                            int hash = Math.abs(node.path("slug").asText().hashCode());
-                            if (hash % 11 == 0) {
-                                stock = 2; // Low-stock alert trigger
-                            } else if (hash % 7 == 0) {
-                                stock = 3; // Low-stock alert trigger
-                            } else if (hash % 5 == 0) {
-                                stock = 4;
-                            } else {
-                                stock = 12 + (hash % 20);
-                            }
-                        }
-
-                        Product p = Product.builder()
-                                .slug(node.path("slug").asText())
-                                .name(node.path("name").asText())
-                                .variant(node.path("variant").asText(""))
-                                .category(node.path("category").asText("Foliage"))
-                                .size(node.path("size").asText(""))
-                                .potIncluded(node.path("potIncluded").asBoolean(true))
-                                .price(node.path("price").asInt(0))
-                                .mrp(node.path("mrp").asInt(0))
-                                .discount(node.path("discount").asInt(0))
-                                .rating(BigDecimal.valueOf(node.path("rating").asDouble(4.5)))
-                                .reviews(node.path("reviews").asInt(0))
-                                .image(node.path("image").asText(""))
-                                .description(node.path("description").asText(""))
-                                .stock(stock)
-                                .isActive(true)
-                                .isSoldOut(false)
-                                .build();
-                        products.add(p);
-                    }
-                    productRepository.saveAll(products);
-                    log.info("Successfully seeded {} products into database!", products.size());
-                }
-            }
-        } catch (Exception e) {
-            log.error("Failed to seed products from JSON: {}", e.getMessage(), e);
-        }
-    }
-
-    private void seedCouponsIfEmpty() {
-        if (couponRepository.count() > 0) {
-            return;
-        }
-
-        List<Coupon> defaultCoupons = List.of(
-                Coupon.builder().code("WELCOME10").percent(10).label("10% New Member Discount").minSubtotal(0).isActive(true).firstTimeOnly(true).timesUsed(0).build(),
-                Coupon.builder().code("PLANTLOVE15").percent(15).label("15% Plant Lover Discount").minSubtotal(0).isActive(true).timesUsed(0).build(),
-                Coupon.builder().code("BULK20").percent(20).label("20% Bulk Order Discount").minSubtotal(5000).isActive(true).timesUsed(0).build(),
-                Coupon.builder().code("SANGO10").percent(10).label("10% Welcome Discount").minSubtotal(0).isActive(true).timesUsed(0).build()
-        );
-
-        couponRepository.saveAll(defaultCoupons);
-        log.info("Successfully seeded default promo coupons!");
     }
 }

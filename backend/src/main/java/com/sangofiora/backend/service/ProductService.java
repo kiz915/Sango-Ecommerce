@@ -1,227 +1,143 @@
 package com.sangofiora.backend.service;
 
-import com.sangofiora.backend.config.AppProperties;
+import com.sangofiora.backend.dto.ProductInput;
+import com.sangofiora.backend.dto.ProductView;
 import com.sangofiora.backend.model.Product;
+import com.sangofiora.backend.model.ProductImage;
+import com.sangofiora.backend.repository.ProductImageRepository;
 import com.sangofiora.backend.repository.ProductRepository;
+import com.sangofiora.backend.repository.ReviewRepository;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.File;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-@Slf4j
 public class ProductService {
 
-    private final ProductRepository productRepository;
-    private final AppProperties appProperties;
+    private final ProductRepository products;
+    private final ProductImageRepository images;
+    private final ReviewRepository reviews;
+    private final Audit audit;
 
     @Transactional(readOnly = true)
-    public List<Product> getAllProducts() {
-        return productRepository.findAll();
+    public List<ProductView> list(String category, String search) {
+        List<Product> found;
+        if (search != null && !search.isBlank()) found = products.searchProducts(search.trim());
+        else if (category != null && !category.isBlank()) found = products.findByCategoryIgnoreCaseAndIsActiveTrue(category);
+        else found = products.findByIsActiveTrue();
+        return views(found);
     }
 
     @Transactional(readOnly = true)
-    public List<Product> getAllActiveProducts() {
-        return productRepository.findByIsActiveTrue();
+    public Optional<ProductView> active(String slug) {
+        return products.findBySlug(slug).filter(p -> Boolean.TRUE.equals(p.getIsActive())).map(p -> views(List.of(p)).getFirst());
     }
 
+    /** For the admin: includes hidden products. */
     @Transactional(readOnly = true)
-    public Optional<Product> getProductBySlug(String slug) {
-        return productRepository.findBySlug(slug);
+    public List<ProductView> all() {
+        return views(products.findAllByOrderByNameAscSizeAsc());
     }
 
-    @Transactional(readOnly = true)
-    public Optional<Product> getProductById(UUID id) {
-        return productRepository.findById(id);
-    }
-
-    @Transactional(readOnly = true)
-    public List<Product> getProductsByCategory(String category) {
-        return productRepository.findByCategoryIgnoreCaseAndIsActiveTrue(category);
-    }
-
-    @Transactional(readOnly = true)
-    public List<Product> searchProducts(String query) {
-        if (query == null || query.trim().isEmpty()) {
-            return getAllActiveProducts();
-        }
-        return productRepository.searchProducts(query.trim());
-    }
-
-    @Transactional(readOnly = true)
-    public List<String> getAllCategories() {
-        return productRepository.findDistinctCategories();
+    public List<String> categories() {
+        return products.findDistinctCategories();
     }
 
     @Transactional
-    public Product saveProduct(Product product) {
-        if (product.getSize() == null || product.getSize().trim().isEmpty()) {
-            product.setSize("Standard");
-        }
-        if (product.getVariant() == null) {
-            product.setVariant("");
-        }
-        if (product.getCategory() == null || product.getCategory().trim().isEmpty()) {
-            product.setCategory("Foliage");
-        }
-        if (product.getPrice() == null) {
-            product.setPrice(product.getMrp() != null ? product.getMrp() : 999);
-        }
-        if (product.getMrp() == null) {
-            product.setMrp(product.getPrice() != null ? product.getPrice() : 999);
-        }
-        if (product.getStock() == null) {
-            product.setStock(50);
-        }
-        if (product.getImage() == null || product.getImage().trim().isEmpty()) {
-            product.setImage("/images/plants/areca-palm-tree-100cm.webp");
-        }
-
-        if (product.getSlug() == null || product.getSlug().trim().isEmpty()) {
-            String base = (product.getName() + "-" + (product.getSize() != null ? product.getSize() : ""))
-                    .toLowerCase().replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
-            if (base.isEmpty()) base = "plant";
-            if (productRepository.findBySlug(base).isPresent()) {
-                base = base + "-" + UUID.randomUUID().toString().substring(0, 5);
-            }
-            product.setSlug(base);
-        }
-        if (product.getRating() == null) product.setRating(java.math.BigDecimal.valueOf(4.8));
-        if (product.getReviews() == null) product.setReviews(12);
-        if (product.getIsActive() == null) product.setIsActive(true);
-        if (product.getIsSoldOut() == null) product.setIsSoldOut(false);
-        if (product.getPotIncluded() == null) product.setPotIncluded(true);
-        if (product.getDiscount() == null && product.getMrp() != null && product.getPrice() != null && product.getMrp() > product.getPrice()) {
-            product.setDiscount((int) Math.round(((double) (product.getMrp() - product.getPrice()) / product.getMrp()) * 100));
-        }
-        Product saved = productRepository.save(product);
-        syncToFile();
-        return saved;
+    public ProductView create(ProductInput in) {
+        Product p = Product.builder().slug(newSlug(in)).stock(in.stock()).image("").build();
+        apply(p, in);
+        products.save(p);
+        audit.record("Added product", p.getSlug());
+        return withPhotos(p, in);
     }
 
     @Transactional
-    public Optional<Product> updateProduct(UUID id, Product updated) {
-        return productRepository.findById(id).map(existing -> {
-            existing.setName(updated.getName());
-            existing.setCategory(updated.getCategory());
-            existing.setSize(updated.getSize());
-            existing.setPrice(updated.getPrice());
-            existing.setMrp(updated.getMrp());
-            existing.setDiscount(updated.getDiscount());
-            existing.setImage(updated.getImage());
-            existing.setDescription(updated.getDescription());
-            existing.setStock(updated.getStock());
-            if (updated.getIsActive() != null) existing.setIsActive(updated.getIsActive());
-            if (updated.getIsSoldOut() != null) existing.setIsSoldOut(updated.getIsSoldOut());
-            if (updated.getPotIncluded() != null) existing.setPotIncluded(updated.getPotIncluded());
-            Product saved = productRepository.save(existing);
-            syncToFile();
-            return saved;
+    public ProductView update(UUID id, ProductInput in) {
+        Product p = products.findByIdWithLock(id).orElseThrow();
+        String before = "price " + p.getPrice() + ", stock " + p.getStock();
+        // Adds the change to the live number, so a sale made while the form was open is not lost
+        int change = in.stock() - (in.stockBefore() == null ? p.getStock() : in.stockBefore());
+        p.setStock(Math.max(0, p.getStock() + change));
+        apply(p, in);
+        audit.record("Changed product", p.getSlug() + ": " + before + " to price " + p.getPrice() + ", stock " + p.getStock());
+        return withPhotos(p, in);
+    }
+
+    /** Hides rather than deletes, because old orders and reviews still point to the product. */
+    @Transactional
+    public void setActive(List<UUID> ids, boolean active) {
+        List<Product> found = products.findAllById(ids);
+        found.forEach(p -> p.setIsActive(active));
+        audit.record(active ? "Showed products" : "Hid products", slugs(found));
+    }
+
+    @Transactional
+    public void changePrices(List<UUID> ids, int percent) {
+        List<Product> found = products.findAllById(ids);
+        found.forEach(p -> {
+            p.setPrice(Math.max(1, (int) Math.round(p.getPrice() * (100 + percent) / 100.0)));
+            p.setMrp(p.getPrice());
+            p.setDiscount(0);
         });
+        audit.record("Changed prices by " + percent + "%", slugs(found));
     }
 
-    @Transactional
-    public boolean deleteProduct(UUID id) {
-        return productRepository.findById(id).map(p -> {
-            p.setIsActive(false); // soft-delete
-            productRepository.save(p);
-            syncToFile();
-            return true;
-        }).orElse(false);
+    private static String slugs(List<Product> found) {
+        return found.stream().map(Product::getSlug).collect(Collectors.joining(", "));
     }
 
-    @Transactional
-    public Optional<Product> toggleSoldOut(UUID id) {
-        return productRepository.findById(id).map(p -> {
-            p.setIsSoldOut(!Boolean.TRUE.equals(p.getIsSoldOut()));
-            Product saved = productRepository.save(p);
-            syncToFile();
-            return saved;
-        });
+    private void apply(Product p, ProductInput in) {
+        p.setName(in.name().trim());
+        p.setVariant(in.variant() == null ? "" : in.variant().trim());
+        p.setCategory(in.category().trim());
+        p.setSize(in.size().trim());
+        p.setPotIncluded(in.potIncluded());
+        p.setPrice(in.price());
+        p.setComparePrice(in.comparePrice() != null && in.comparePrice() > in.price() ? in.comparePrice() : null);
+        // Kept for the older columns that may not be empty
+        p.setMrp(in.price());
+        p.setDiscount(0);
+        p.setDescription(in.description() == null ? "" : in.description().trim());
+        p.setIsActive(in.active());
+        p.setIsSoldOut(p.getStock() == 0);
     }
 
-    public synchronized void syncToFile() {
-        try {
-            List<Product> activeProducts = productRepository.findByIsActiveTrue();
-            List<java.util.Map<String, Object>> productList = new java.util.ArrayList<>();
-            int maxDiscount = 0;
-            for (Product p : activeProducts) {
-                java.util.Map<String, Object> map = new java.util.LinkedHashMap<>();
-                map.put("slug", p.getSlug());
-                map.put("name", p.getName());
-                map.put("variant", p.getVariant() != null ? p.getVariant() : "");
-                map.put("category", p.getCategory());
-                map.put("size", p.getSize());
-                map.put("potIncluded", Boolean.TRUE.equals(p.getPotIncluded()));
-                map.put("price", p.getPrice());
-                map.put("mrp", p.getMrp());
-                int disc = p.getDiscount() != null ? p.getDiscount() : 0;
-                map.put("discount", disc);
-                if (disc > maxDiscount) maxDiscount = disc;
-                map.put("rating", p.getRating() != null ? p.getRating().doubleValue() : 4.8);
-                map.put("reviews", p.getReviews() != null ? p.getReviews() : 10);
-                map.put("image", p.getImage());
-                map.put("description", p.getDescription() != null ? p.getDescription() : "");
-                map.put("stock", p.getStock() != null ? p.getStock() : 15);
-                map.put("isSoldOut", Boolean.TRUE.equals(p.getIsSoldOut()));
-                productList.add(map);
-            }
-
-            java.util.Map<String, Object> root = new java.util.LinkedHashMap<>();
-            root.put("products", productList);
-            root.put("stats", java.util.Map.of("totalProducts", productList.size(), "maxDiscount", maxDiscount));
-
-            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
-            mapper.enable(com.fasterxml.jackson.databind.SerializationFeature.INDENT_OUTPUT);
-
-            String targetPath = System.getenv("PLANTS_JSON_PATH");
-            if (targetPath == null || targetPath.isBlank()) {
-                targetPath = "../_data/plants.json";
-            }
-
-            File targetFile = new File(targetPath);
-            if (targetFile.exists() || (targetFile.getParentFile() != null && targetFile.getParentFile().mkdirs())) {
-                mapper.writerWithDefaultPrettyPrinter().writeValue(targetFile, root);
-                log.info("[ProductService] Successfully synced products to {}", targetFile.getAbsolutePath());
-            }
-
-            // Also keep local fallback updated if present
-            File localCopy = new File("_data/plants.json");
-            if (localCopy.exists() && !localCopy.getAbsolutePath().equals(targetFile.getAbsolutePath())) {
-                mapper.writerWithDefaultPrettyPrinter().writeValue(localCopy, root);
-            }
-
-            if (appProperties != null && appProperties.getGoogleSheetsWebhookUrl() != null && !appProperties.getGoogleSheetsWebhookUrl().isBlank()) {
-                triggerDeployWebhook();
-            }
-        } catch (Exception e) {
-            log.warn("Failed to sync products to plants.json: {}", e.getMessage());
+    private ProductView withPhotos(Product p, ProductInput in) {
+        images.deleteByProductId(p.getId());
+        images.flush();
+        List<ProductImage> saved = new ArrayList<>();
+        for (ProductInput.Photo photo : in.images()) {
+            saved.add(images.save(ProductImage.builder().productId(p.getId()).url(photo.url())
+                    .altText(photo.alt() == null || photo.alt().isBlank() ? p.getName() : photo.alt().trim())
+                    .kind("VIDEO".equals(photo.kind()) ? "VIDEO" : "IMAGE").cutout(photo.cutout()).position(saved.size()).build()));
         }
+        p.setImage(saved.stream().filter(i -> "IMAGE".equals(i.getKind())).map(ProductImage::getUrl).findFirst().orElse(""));
+        return ProductView.of(p, saved, null);
     }
 
-    private void triggerDeployWebhook() {
-        try {
-            String webhookUrl = appProperties.getGoogleSheetsWebhookUrl();
-            HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
-            HttpRequest req = HttpRequest.newBuilder()
-                    .uri(URI.create(webhookUrl))
-                    .POST(HttpRequest.BodyPublishers.noBody())
-                    .build();
-            client.sendAsync(req, HttpResponse.BodyHandlers.discarding());
-            log.info("[ProductService] Triggered deploy webhook: {}", webhookUrl);
-        } catch (Exception e) {
-            log.warn("[ProductService] Deploy webhook notification failed: {}", e.getMessage());
-        }
+    private List<ProductView> views(List<Product> found) {
+        Map<UUID, List<ProductImage>> photos = (found.size() == 1
+                ? images.findByProductIdOrderByPosition(found.getFirst().getId())
+                : images.findAll(Sort.by("position"))).stream().collect(Collectors.groupingBy(ProductImage::getProductId));
+        Map<UUID, ReviewRepository.Rating> ratings = reviews.ratings().stream()
+                .collect(Collectors.toMap(ReviewRepository.Rating::getProductId, Function.identity()));
+        return found.stream().map(p -> ProductView.of(p, photos.getOrDefault(p.getId(), List.of()), ratings.get(p.getId()))).toList();
+    }
+
+    private String newSlug(ProductInput in) {
+        String base = (in.name() + "-" + (in.variant() == null ? "" : in.variant() + "-") + in.size())
+                .toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
+        if (base.isEmpty()) base = "plant";
+        if (base.length() > 150) base = base.substring(0, 150);
+        String slug = base;
+        for (int n = 2; products.existsBySlug(slug); n++) slug = base + "-" + n;
+        return slug;
     }
 }

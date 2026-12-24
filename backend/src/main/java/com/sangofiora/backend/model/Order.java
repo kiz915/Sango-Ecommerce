@@ -102,6 +102,35 @@ public class Order {
     @Column(name = "tracking_notes", columnDefinition = "TEXT")
     private String trackingNotes;
 
+    private String courier;
+
+    @Column(name = "tracking_number")
+    private String trackingNumber;
+
+    @Column(name = "tracking_url", columnDefinition = "TEXT")
+    private String trackingUrl;
+
+    @Column(name = "delivered_at")
+    private OffsetDateTime deliveredAt;
+
+    @Column(name = "refunded_amount")
+    private Integer refundedAmount;
+
+    @Column(name = "refund_id")
+    private String refundId;
+
+    @Column(name = "payment_link_id")
+    private String paymentLinkId;
+
+    @Column(name = "payment_link_url", columnDefinition = "TEXT")
+    private String paymentLinkUrl;
+
+    @Column(name = "payment_expires_at")
+    private OffsetDateTime paymentExpiresAt;
+
+    @Column(name = "paid_at")
+    private OffsetDateTime paidAt;
+
     @Column(name = "idempotency_key", unique = true)
     private String idempotencyKey;
 
