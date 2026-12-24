@@ -1,5 +1,5 @@
 /**
- * Sango Fiora — Multi-Step Interactive Checkout Engine & Invoice Generator
+ * Sango Fiora — order creation (used by /checkout/) and the cart page
  */
 (function () {
   'use strict';
@@ -8,7 +8,7 @@
   function escapeHTML(str) {
     var div = document.createElement('div');
     div.appendChild(document.createTextNode(str == null ? '' : String(str)));
-    return div.innerHTML;
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
 
   var ORDERS_KEY = 'sango-orders-v1';
@@ -76,7 +76,6 @@
           createdAt: now.toISOString(),
           dateString: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
           estDeliveryDate: new Date(now.getTime() + 4 * 864e5).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }),
-          status: res.status || 'Order Placed',
           status: res.status || (method === 'COD' ? 'Order Placed' : 'Pending Payment'),
           statusStep: method === 'COD' ? 1 : 0,
           items: JSON.parse(JSON.stringify(items)),
@@ -104,50 +103,14 @@
     }
   };
 
-  // Shared Pincode Lookup delegated cleanly to PincodeLookup (no duplicate hardcoded table)
-  // Checkout UI Controller
+  // Cart page
   document.addEventListener('DOMContentLoaded', function () {
-    var step1 = document.getElementById('checkout-step-1');
-    var step2 = document.getElementById('checkout-step-2');
-    var step3 = document.getElementById('checkout-step-3');
-    var step4 = document.getElementById('checkout-step-4');
+    if (!document.getElementById('cart-items-panel')) return;
 
-    if (!step1) return; // Not on cart/checkout page
+    // Old links opened the address step inside the cart; that step now lives on /checkout/
+    if (new URLSearchParams(location.search).get('step') === 'shipping') { location.replace('/checkout/'); return; }
 
-    var currentStep = 1;
-
-    // Check URL parameters for direct step launch
-    var params = new URLSearchParams(location.search);
-    if (params.get('step') === 'shipping' && window.CartEngine && window.CartEngine.getItems().length > 0) {
-      goToStep(2);
-    } else {
-      renderCheckoutView();
-    }
-
-    function goToStep(s) {
-      currentStep = s;
-      [step1, step2, step3, step4].forEach(function (el, idx) {
-        if (!el) return;
-        if (idx + 1 === currentStep) el.classList.remove('hidden');
-        else el.classList.add('hidden');
-      });
-
-      // Update Step Indicators
-      document.querySelectorAll('.checkout-progress-step').forEach(function (indicator, idx) {
-        var stepNum = idx + 1;
-        indicator.classList.toggle('bg-amber-500', stepNum === currentStep);
-        indicator.classList.toggle('text-plant-dark', stepNum === currentStep);
-        indicator.classList.toggle('font-bold', stepNum === currentStep);
-        indicator.classList.toggle('bg-green-700', stepNum < currentStep);
-        indicator.classList.toggle('text-white', stepNum <= currentStep);
-        indicator.classList.toggle('bg-gray-200', stepNum > currentStep);
-        indicator.classList.toggle('text-gray-500', stepNum > currentStep);
-      });
-
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function renderCheckoutView() {
+    function renderCart() {
       var items = window.CartEngine.getItems();
       var totals = window.CartEngine.getTotals();
 
@@ -155,7 +118,7 @@
       var emptyBox = document.getElementById('checkout-empty-state');
       var wrap = document.getElementById('checkout-active-wrapper');
 
-      if (!items.length && currentStep !== 4) {
+      if (!items.length) {
         if (emptyBox) emptyBox.classList.remove('hidden');
         if (wrap) wrap.classList.add('hidden');
         return;
@@ -164,25 +127,24 @@
       if (emptyBox) emptyBox.classList.add('hidden');
       if (wrap) wrap.classList.remove('hidden');
 
-      // Render Line Items for Step 1
       if (list) {
         list.innerHTML = items.map(function (i) {
           var safeName = escapeHTML(i.name);
           var safeSlug = escapeHTML(i.slug);
           var safeImage = escapeHTML(i.image);
           var safeSize = escapeHTML(i.size);
-          return '<div class="flex flex-col sm:flex-row sm:items-center gap-4 py-4 border-b border-gray-100 last:border-0">' +
-            '<img src="' + safeImage + '" alt="" class="w-16 h-16 rounded-2xl object-cover bg-green-50 shrink-0">' +
-            '<div class="flex-1 min-w-0"><p class="font-bold text-gray-900 text-sm">' + safeName + '</p>' +
-            '<p class="text-xs text-gray-400">' + (safeSize || 'Pot Included') + '</p>' +
+          return '<div class="flex flex-wrap items-center gap-x-4 gap-y-3 py-4 border-b border-gray-100 last:border-0">' +
+            '<img src="' + safeImage + '" alt="" class="w-20 h-20 rounded-xl object-cover bg-green-50 shrink-0">' +
+            '<div class="flex-1 min-w-0 basis-1/2 sm:basis-0"><p class="font-bold text-gray-900 text-sm">' + safeName + '</p>' +
+            '<p class="text-xs text-gray-600">' + (safeSize || 'Pot Included') + '</p>' +
             '<p class="text-xs font-bold text-plant-main mt-0.5">' + formatCurrency(i.price) + ' each</p></div>' +
             '<div class="flex items-center gap-2">' +
-            '<button type="button" data-dec="' + safeSlug + '" class="w-8 h-8 rounded-xl border border-gray-200 hover:bg-green-50 font-bold text-sm">−</button>' +
+            '<button type="button" data-dec="' + safeSlug + '" aria-label="Decrease quantity of ' + safeName + '" class="w-10 h-10 rounded-xl border border-gray-200 hover:bg-green-50 font-bold text-sm">−</button>' +
             '<span class="w-8 text-center font-bold text-sm">' + i.qty + '</span>' +
-            '<button type="button" data-inc="' + safeSlug + '" class="w-8 h-8 rounded-xl border border-gray-200 hover:bg-green-50 font-bold text-sm">+</button>' +
+            '<button type="button" data-inc="' + safeSlug + '" aria-label="Increase quantity of ' + safeName + '" class="w-10 h-10 rounded-xl border border-gray-200 hover:bg-green-50 font-bold text-sm">+</button>' +
             '</div>' +
-            '<p class="font-bold text-base text-gray-900 w-24 text-right">' + formatCurrency(i.price * i.qty) + '</p>' +
-            '<button type="button" data-remove="' + safeSlug + '" class="text-gray-300 hover:text-red-500 font-bold text-xl leading-none">&times;</button>' +
+            '<p class="font-bold text-base text-gray-900 ml-auto sm:ml-0 sm:w-24 text-right">' + formatCurrency(i.price * i.qty) + '</p>' +
+            '<button type="button" data-remove="' + safeSlug + '" aria-label="Remove ' + safeName + '" class="w-10 h-10 text-gray-500 hover:text-red-500 font-bold text-xl leading-none">&times;</button>' +
             '</div>';
         }).join('');
       }
@@ -229,29 +191,6 @@
       }
     }
 
-    // Smart Pincode Lookup Engine via PincodeLookup
-    function lookupPincode(pin) {
-      if (window.PincodeLookup && window.PincodeLookup.lookupPincode) {
-        return window.PincodeLookup.lookupPincode(pin);
-      }
-      return null;
-    }
-
-    // Pincode Lookup Handler
-    var pincodeInput = document.getElementById('ship-pincode');
-    var cityInput = document.getElementById('ship-city');
-    var stateInput = document.getElementById('ship-state');
-    if (pincodeInput) {
-      pincodeInput.addEventListener('input', function () {
-        var pin = pincodeInput.value.trim();
-        var match = lookupPincode(pin);
-        if (match) {
-          if (cityInput) cityInput.value = match.city;
-          if (stateInput) stateInput.value = match.state;
-        }
-      });
-    }
-
     // Coupon Apply Button
     var applyCouponBtn = document.getElementById('btn-apply-coupon');
     var couponInput = document.getElementById('checkout-coupon-input');
@@ -269,10 +208,10 @@
             cMsg.className = cbRes.success ? 'text-xs text-green-600 font-bold mt-1' : 'text-xs text-red-600 font-bold mt-1';
           }
           if (window.showToast) window.showToast(cbRes.message);
-          renderCheckoutView();
+          renderCart();
         });
         if (window.showToast && res && res.message) window.showToast(res.message);
-        renderCheckoutView();
+        renderCart();
       });
     }
 
@@ -284,254 +223,20 @@
           window.CartEngine.removeCoupon(function (res) {
             if (window.showToast) window.showToast(res.message);
             if (couponInput) couponInput.value = '';
-            renderCheckoutView();
+            renderCart();
           });
         }
       });
     }
 
-    // Step Nav Buttons
-    var toStep2 = document.getElementById('btn-to-step-2');
-    if (toStep2) {
-      toStep2.addEventListener('click', function () {
-        var isAuthed = window.SangoAuth && window.SangoAuth.isLoggedIn && window.SangoAuth.isLoggedIn();
-        if (!isAuthed) {
-          if (window.openAuthModal) {
-            window.openAuthModal('signin', 'Please sign in to proceed to shipping and checkout.');
-          } else {
-            location.href = '/login/?redirect=/cart/';
-          }
-          if (window.showToast) window.showToast('Please sign in to proceed with checkout.');
-          return;
-        }
-        goToStep(2);
-      });
-    }
-
-    var backToStep1 = document.getElementById('btn-back-to-1');
-    if (backToStep1) backToStep1.addEventListener('click', function () { goToStep(1); });
-
-    var shippingForm = document.getElementById('shipping-address-form');
-    var customerData = {};
-
-    if (shippingForm) {
-      shippingForm.addEventListener('submit', function (e) {
-        e.preventDefault();
-        if (!shippingForm.checkValidity()) {
-          shippingForm.reportValidity();
-          return;
-        }
-        var formData = new FormData(shippingForm);
-        customerData = {
-          name: formData.get('name'),
-          phone: formData.get('phone'),
-          email: formData.get('email'),
-          address: formData.get('address'),
-          landmark: formData.get('landmark'),
-          pincode: formData.get('pincode'),
-          city: formData.get('city') || 'City',
-          state: formData.get('state') || 'State',
-          gstin: formData.get('gstin')
-        };
-        goToStep(3);
-      });
-    }
-
-    // 1-Click Checkout: Auto-fill returning customer profile (STRICTLY SCOPED TO CURRENT USER)
-    function autoFillCustomerProfile() {
-      var user = window.SangoAuth && window.SangoAuth.getUser ? window.SangoAuth.getUser() : null;
-      var banner = document.getElementById('one-click-profile-banner');
-
-      var nameInput = shippingForm ? shippingForm.querySelector('input[name="name"]') : null;
-      var phoneInput = shippingForm ? shippingForm.querySelector('input[name="phone"]') : null;
-      var emailInput = shippingForm ? shippingForm.querySelector('input[name="email"]') : null;
-      var addrInput = shippingForm ? shippingForm.querySelector('textarea[name="address"]') : null;
-      var pinInput = shippingForm ? shippingForm.querySelector('input[name="pincode"]') : null;
-      var cityInput = shippingForm ? shippingForm.querySelector('input[name="city"]') : null;
-      var stateInput = shippingForm ? shippingForm.querySelector('input[name="state"]') : null;
-      var lmkInput = shippingForm ? shippingForm.querySelector('input[name="landmark"]') : null;
-
-      if (!user || !user.email) {
-        if (banner) banner.classList.add('hidden');
-        if (emailInput) { emailInput.value = ''; emailInput.readOnly = false; }
-        if (nameInput) nameInput.value = '';
-        if (phoneInput) phoneInput.value = '';
-        if (addrInput) addrInput.value = '';
-        if (pinInput) pinInput.value = '';
-        if (cityInput) cityInput.value = '';
-        if (stateInput) stateInput.value = '';
-        if (lmkInput) lmkInput.value = '';
-        return;
-      }
-
-      if (emailInput) {
-        emailInput.value = user.email;
-        emailInput.readOnly = true;
-      }
-
-      var profileCall = (window.SangoAPI && window.SangoAPI.getCustomerProfile)
-        ? window.SangoAPI.getCustomerProfile(user.email)
-        : Promise.resolve(null);
-
-      profileCall
-        .then(function (data) {
-          if (data && data.shippingAddress && (!data.email || data.email.toLowerCase() === user.email.toLowerCase())) {
-            if (banner) banner.classList.remove('hidden');
-
-            if (nameInput && data.fullName) nameInput.value = data.fullName;
-            if (phoneInput && data.phone) phoneInput.value = data.phone;
-            if (addrInput && data.shippingAddress) addrInput.value = data.shippingAddress;
-            if (pinInput && data.pincode) pinInput.value = data.pincode;
-            if (cityInput && data.city) cityInput.value = data.city;
-            if (stateInput && data.state) stateInput.value = data.state;
-            if (lmkInput && data.landmark) lmkInput.value = data.landmark;
-          } else {
-            // No prior address on record for this specific account: clean form
-            if (banner) banner.classList.add('hidden');
-            if (nameInput) nameInput.value = '';
-            if (phoneInput) phoneInput.value = '';
-            if (addrInput) addrInput.value = '';
-            if (pinInput) pinInput.value = '';
-            if (cityInput) cityInput.value = '';
-            if (stateInput) stateInput.value = '';
-            if (lmkInput) lmkInput.value = '';
-          }
-        }).catch(function () {
-          if (banner) banner.classList.add('hidden');
-        });
-    }
-
-    autoFillCustomerProfile();
+    renderCart();
     if (window.AppEvent) {
-      window.AppEvent.on('auth:changed', autoFillCustomerProfile);
-    }
-
-    var backToStep2 = document.getElementById('btn-back-to-2');
-    if (backToStep2) backToStep2.addEventListener('click', function () { goToStep(2); });
-    var backToStep2b = document.getElementById('btn-back-to-2-b');
-    if (backToStep2b) backToStep2b.addEventListener('click', function () { goToStep(2); });
-
-    // Payment Selection & Final Order Submission (Async Database Integration)
-    var placeOrderBtn = document.getElementById('btn-place-order');
-    if (placeOrderBtn) {
-      placeOrderBtn.addEventListener('click', function () {
-        var cartItems = window.CartEngine ? window.CartEngine.getItems() : [];
-        if (!cartItems.length) {
-          if (window.showToast) window.showToast('Your cart is empty. Add plants before checking out.');
-          goToStep(1);
-          return;
-        }
-
-        // Validate customer shipping details
-        if (!customerData || !customerData.name || !customerData.address) {
-          if (shippingForm && shippingForm.checkValidity()) {
-            var fd = new FormData(shippingForm);
-            customerData = {
-              name: fd.get('name'),
-              phone: fd.get('phone'),
-              email: fd.get('email'),
-              address: fd.get('address'),
-              landmark: fd.get('landmark'),
-              pincode: fd.get('pincode'),
-              city: fd.get('city') || 'City',
-              state: fd.get('state') || 'State',
-              gstin: fd.get('gstin')
-            };
-          } else {
-            if (window.showToast) window.showToast('Please complete your shipping address in Step 2.');
-            goToStep(2);
-            return;
-          }
-        }
-
-        var selectedMethod = document.querySelector('input[name="payment_method"]:checked');
-        var method = selectedMethod ? selectedMethod.value : 'COD';
-
-        // Set Loading state on button
-        placeOrderBtn.disabled = true;
-        var originalBtnHTML = placeOrderBtn.innerHTML;
-        placeOrderBtn.innerHTML = '<span class="inline-block animate-spin mr-2"><span class="material-symbols-outlined ico" aria-hidden="true">eco</span></span> Securing Order & Processing Payment...';
-
-        window.CheckoutEngine.createOrderAsync(customerData, { method: method })
-          .then(function (confirmedOrder) {
-            if (method !== 'COD') {
-              // Online Gateway (UPI, Card, NetBanking): Redirect to dedicated 256-bit payment portal
-              window.location.href = '/payment/?orderId=' + encodeURIComponent(confirmedOrder.orderId);
-            } else {
-              goToStep(4);
-              renderOrderReceipt(confirmedOrder);
-              if (window.showToast) window.showToast('Order #' + confirmedOrder.orderId + ' confirmed successfully!');
-            }
-          })
-          .catch(function (err) {
-            placeOrderBtn.disabled = false;
-            placeOrderBtn.innerHTML = originalBtnHTML;
-            if (window.showToast) window.showToast(err.message || 'Error creating order. Please retry.');
-          });
-      });
-    }
-
-    function renderOrderReceipt(order) {
-      var receiptBox = document.getElementById('order-receipt-content');
-      if (!receiptBox) return;
-
-      var safeCustName = escapeHTML(order.customer.name);
-      var safeAddress = escapeHTML(order.customer.address);
-      var safeLandmark = escapeHTML(order.customer.landmark);
-      var safeCity = escapeHTML(order.customer.city);
-      var safeState = escapeHTML(order.customer.state);
-      var safePincode = escapeHTML(order.customer.pincode);
-      var safePhone = escapeHTML(order.customer.phone);
-
-      receiptBox.innerHTML =
-        '<div class="text-center pb-6 border-b border-gray-100">' +
-        '<div class="w-16 h-16 bg-green-100 text-green-700 rounded-full flex items-center justify-center text-3xl mx-auto mb-3"><span class="material-symbols-outlined ico" aria-hidden="true">check</span></div>' +
-        '<span class="text-xs font-bold uppercase tracking-widest text-plant-main">Order Successfully Confirmed</span>' +
-        '<h2 class="font-display text-3xl font-bold text-gray-900 mt-1">Thank You, ' + safeCustName + '!</h2>' +
-        '<p class="text-sm text-gray-500 mt-1">Order Reference: <strong class="text-gray-900 font-mono">' + escapeHTML(order.orderId) + '</strong></p>' +
-        '<p class="text-xs text-amber-600 bg-amber-50 rounded-lg py-1.5 px-4 inline-block font-bold mt-2">Estimated Delivery: ' + escapeHTML(order.estDeliveryDate) + '</p>' +
-        '</div>' +
-
-        '<div class="py-6 border-b border-gray-100 grid sm:grid-cols-2 gap-4 text-xs">' +
-        '<div><p class="text-gray-400 font-bold uppercase tracking-wider mb-1">Shipping To</p>' +
-        '<p class="font-bold text-gray-900">' + safeCustName + '</p>' +
-        '<p class="text-gray-600">' + safeAddress + (safeLandmark ? ', ' + safeLandmark : '') + '</p>' +
-        '<p class="text-gray-600">' + safeCity + ', ' + safeState + ' - ' + safePincode + '</p>' +
-        '<p class="text-gray-600">Phone: ' + safePhone + '</p></div>' +
-
-        '<div><p class="text-gray-400 font-bold uppercase tracking-wider mb-1">Payment Method</p>' +
-        '<p class="font-bold text-gray-900">' + escapeHTML(order.payment.method) + ' (' + escapeHTML(order.payment.status) + ')</p>' +
-        '<p class="text-gray-500">Transaction Ref: ' + escapeHTML(order.payment.txnId) + '</p>' +
-        '<p class="text-gray-500">Order Date: ' + escapeHTML(order.dateString) + '</p></div>' +
-        '</div>' +
-
-        '<div class="py-6 border-b border-gray-100 space-y-3">' +
-        '<p class="text-xs font-bold text-gray-900 uppercase tracking-wider">Itemized Summary</p>' +
-        order.items.map(function (i) {
-          return '<div class="flex items-center justify-between text-xs py-1">' +
-            '<span class="text-gray-800 font-medium">' + escapeHTML(i.name) + ' × ' + i.qty + '</span>' +
-            '<span class="font-bold text-gray-900">' + formatCurrency(i.price * i.qty) + '</span></div>';
-        }).join('') +
-        '</div>' +
-
-        '<div class="pt-4 space-y-1.5 text-xs text-right">' +
-        '<div class="flex justify-between text-gray-500"><span>Subtotal:</span><span>' + formatCurrency(order.totals.subtotal) + '</span></div>' +
-        (order.totals.couponDiscount ? '<div class="flex justify-between text-green-600"><span>Discount (' + order.totals.couponCode + '):</span><span>-' + formatCurrency(order.totals.couponDiscount) + '</span></div>' : '') +
-        '<div class="flex justify-between text-gray-500"><span>Delivery Fee:</span><span>' + (order.totals.deliveryFee === 0 ? 'FREE' : formatCurrency(order.totals.deliveryFee)) + '</span></div>' +
-        '<div class="flex justify-between text-base font-bold text-gray-900 pt-2 border-t border-gray-100"><span>Total Paid:</span><span class="text-plant-main">' + formatCurrency(order.totals.netTotal) + '</span></div>' +
-        '</div>' +
-        '<div class="mt-6 pt-4 border-t border-gray-100 flex flex-wrap gap-3 justify-center">' +
-        '<a href="/order-success/?orderId=' + encodeURIComponent(order.orderId) + '" class="px-6 py-2.5 rounded-full bg-amber-gold hover:bg-amber-400 text-deep-forest font-bold text-xs shadow-md transition-all">View Printable Invoice &amp; Live Tracking →</a>' +
-        '</div>';
-    }
-
-    if (window.AppEvent) {
-      window.AppEvent.on('cart:updated', renderCheckoutView);
+      window.AppEvent.on('cart:updated', renderCart);
       window.AppEvent.on('auth:changed', function () {
         if (couponInput) couponInput.value = '';
         var cMsg = document.getElementById('checkout-coupon-msg');
         if (cMsg) cMsg.textContent = '';
-        renderCheckoutView();
+        renderCart();
       });
     }
   });

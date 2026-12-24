@@ -8,7 +8,9 @@ permalink: /products/
 <main class="pt-[80px]">
   
   <!-- ProductOrbitCarousel Section (Pinning GSAP Orbit) -->
-  <section class="relative w-full border-b border-stone-200/80 bg-[#FAF8F5]" id="orbit-carousel-container">
+  <h1 class="font-display text-headline-lg text-deep-forest px-margin-mobile pt-6 pb-3 md:sr-only">All plants</h1>
+
+  <section class="hidden md:block relative w-full border-b border-stone-200/80 bg-background" id="orbit-carousel-container">
     <!-- Rendered and pinned by ProductOrbitCarousel GSAP script -->
     <div id="product-orbit-root" class="w-full"></div>
   </section>
@@ -36,7 +38,6 @@ permalink: /products/
           <option value="featured">Featured</option>
           <option value="price-asc">Price: Low to High</option>
           <option value="price-desc">Price: High to Low</option>
-          <option value="rating">Top Rated</option>
           <option value="discount">Biggest Discount</option>
           <option value="name">Name (A-Z)</option>
         </select>
@@ -56,7 +57,7 @@ permalink: /products/
 
     <!-- Load More Button -->
     <div id="load-more-wrap" class="text-center mt-12 mb-12 hidden">
-      <button type="button" id="load-more-btn" class="w-full max-w-[459px] h-14 bg-[#1b5e20] hover:bg-[#154a1a] text-white rounded-md font-bold text-sm tracking-wider uppercase transition-all duration-200 shadow-md flex items-center justify-center active:scale-[0.99] mx-auto"><span>LOAD MORE PRODUCTS (<span id="load-more-count">0</span> REMAINING)</span></button>
+      <button type="button" id="load-more-btn" class="w-full max-w-[459px] h-14 bg-deep-forest hover:bg-primary text-white rounded-md font-bold text-sm tracking-wider uppercase transition-all duration-200 shadow-md flex items-center justify-center active:scale-[0.99] mx-auto"><span>LOAD MORE PRODUCTS (<span id="load-more-count">0</span> REMAINING)</span></button>
     </div>
 
     <!-- Empty State -->
@@ -77,6 +78,7 @@ permalink: /products/
   <!-- Script mounting ProductOrbitCarousel with GSAP ScrollTrigger Pinning & Animations -->
   <script>
     (function () {
+      if (window.matchMedia('(max-width: 767px)').matches) return; // phones go straight to the products
       if (typeof gsap === 'undefined' || typeof ScrollTrigger === 'undefined') return;
       gsap.registerPlugin(ScrollTrigger);
 
@@ -88,9 +90,8 @@ permalink: /products/
           price: "₹7,340",
           heightCm: 180,
           collection: "Statement Trees Collection · 180 cm",
-          eyebrow: "#1 Best Selling Statement Tree",
+          eyebrow: "Statement Tree",
           label: "Fiddle Leaf Fig\n180cm Premium Tree",
-          rating: 4.8,
           chef: "Sango Fiora Atelier",
           description: "Towering 180cm artificial Fiddle Leaf Fig featuring botanical-grade silk leaves, natural textured trunk, and pre-potted ceramic-look base.",
           slug: "fiddle-leaf-fig-180cm",
@@ -104,9 +105,8 @@ permalink: /products/
           price: "₹4,904",
           heightCm: 90,
           collection: "Everlasting Floral Series · 90 cm",
-          eyebrow: "#2 Most Loved Floral Piece",
+          eyebrow: "Floral Piece",
           label: "White Rose Plant\n90cm Decorative Pot",
-          rating: 4.9,
           chef: "Sango Fiora Floral",
           description: "Perpetually in bloom with delicate ivory petals, lifelike thorns, and luscious green foliage. Zero watering, infinite elegance.",
           slug: "rose-plant-white-colour-90cm",
@@ -120,9 +120,8 @@ permalink: /products/
           price: "₹5,890",
           heightCm: 120,
           collection: "Exotic Palms Collection · 120 cm",
-          eyebrow: "#3 Top Resort Aesthetic",
+          eyebrow: "Resort Palm",
           label: "Fan Palm Tree\n120cm Resort Fronds",
-          rating: 4.7,
           chef: "Sango Fiora Studio",
           description: "Vibrant architectural fan fronds bring coastal serenity and luxury resort warmth into any living room, patio, or executive office.",
           slug: "fan-palm-tree-120cm",
@@ -136,9 +135,8 @@ permalink: /products/
           price: "₹5,920",
           heightCm: 160,
           collection: "Tropical Foliage Collection · 160 cm",
-          eyebrow: "#4 Statement Jungle Foliage",
+          eyebrow: "Jungle Foliage",
           label: "Monstera Deliciosa\n160cm Split Leaf",
-          rating: 4.9,
           chef: "Sango Fiora Studio",
           description: "Iconic Monstera Deliciosa standing 160cm tall with perforated architectural leaves and deep rainforest green luster. Delivered in a matte white decorative pot.",
           slug: "monstera-deliciosa-160cm",
@@ -152,9 +150,8 @@ permalink: /products/
           price: "₹6,750",
           heightCm: 190,
           collection: "Living Room Oasis · 190 cm",
-          eyebrow: "#5 Modern Classic",
+          eyebrow: "Modern Classic",
           label: "Areca Palm Tree\n190cm Feathery Fronds",
-          rating: 4.8,
           chef: "Sango Fiora Atelier",
           description: "Gracefully arching feather palms that effortlessly soften modern corners, bringing organic nature and volume to your home interior.",
           slug: "areca-palm-tree-190cm",
@@ -162,6 +159,9 @@ permalink: /products/
           accent: "#0F291E"
         }
       ];
+      // Prices come from the catalogue so the carousel never shows an old one
+      const CATALOGUE_PRICES = { {% for p in plants.products %}"{{ p.slug }}":{{ p.price }}{% if not loop.last %},{% endif %}{% endfor %} };
+      PLANTS.forEach(p => { if (CATALOGUE_PRICES[p.slug]) p.price = '₹' + CATALOGUE_PRICES[p.slug].toLocaleString('en-IN'); });
 
       const n = PLANTS.length;
       const loop = true;
@@ -255,12 +255,6 @@ permalink: /products/
                 <div class="dsh-bodies">
                   ${PLANTS.map((p, i) => `
                     <div class="dsh-body" style="${i === 0 ? 'visibility: visible; opacity: 1;' : 'visibility: hidden; opacity: 0;'}" data-body="${i}">
-                      <div class="dsh-rate">
-                        <div class="dsh-badge" style="background: ${p.accent};">
-                          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4-3.9-3.8 5.4-.8z" /></svg>
-                          <span class="dsh-num">${p.rating.toFixed(1)}</span>
-                        </div>
-                      </div>
                       <h3 class="dsh-plant-name">${p.subtitle}</h3>
                       <p class="dsh-plant-price" style="color: ${p.accent};">${p.price}</p>
                       <p class="dsh-plant-col">${p.collection}</p>

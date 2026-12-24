@@ -431,3 +431,18 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Closed drawers sit just off-screen: hide them fully so their shadow does not show along the page edge */
+.side-drawer { transition: transform 0.3s ease-in-out, visibility 0s; }
+.side-drawer.translate-x-full { visibility: hidden; box-shadow: none; transition: transform 0.3s ease-in-out, visibility 0s 0.3s; }
+
+/* Phones zoom in on form fields smaller than 16px */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']), select, textarea { font-size: 16px !important; }
+}
+
+.policy h2 { font-family: 'Playfair Display', serif; font-weight: 700; font-size: 22px; line-height: 1.35; color: #1b5e20; margin: 32px 0 8px; }
+.policy p, .policy li { font-size: 16px; line-height: 1.7; color: #41493e; }
+.policy p + p { margin-top: 12px; }
+.policy ul { list-style: disc; padding-left: 22px; margin: 8px 0; }
+.policy a { color: #1b5e20; text-decoration: underline; }

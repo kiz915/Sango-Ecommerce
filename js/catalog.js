@@ -124,7 +124,6 @@
         cards.sort(function (a, b) {
           if (sortVal === 'price-asc') return (+a.dataset.price) - (+b.dataset.price);
           if (sortVal === 'price-desc') return (+b.dataset.price) - (+a.dataset.price);
-          if (sortVal === 'rating') return (+b.dataset.rating) - (+a.dataset.rating);
           if (sortVal === 'discount') return (+b.dataset.discount) - (+a.dataset.discount);
           if (sortVal === 'name') return (a.dataset.name || '').localeCompare(b.dataset.name || '');
           return 0;

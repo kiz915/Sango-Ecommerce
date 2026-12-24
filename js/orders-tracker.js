@@ -103,18 +103,18 @@
         '<div class="flex items-center justify-between border-b border-gray-200 pb-2.5">' +
         '<div>' +
         '<p class="font-bold font-mono text-xs text-gray-900">' + esc(o.orderId) + '</p>' +
-        '<p class="text-[11px] text-gray-400">' + esc(o.dateString) + ' · ' + o.items.length + ' item(s)</p>' +
+        '<p class="text-xs text-gray-400">' + esc(o.dateString) + ' · ' + o.items.length + ' item(s)</p>' +
         '</div>' +
-        '<span class="' + badgeClass + ' text-[11px] font-bold px-2.5 py-1 rounded-full">' + esc(o.status) + '</span>' +
+        '<span class="' + badgeClass + ' text-xs font-bold px-2.5 py-1 rounded-full">' + esc(o.status) + '</span>' +
         '</div>' +
 
         '<!-- Timeline Progress Bar -->' +
         '<div class="py-2">' +
-        '<p class="text-[11px] font-bold text-gray-500 mb-1">Delivery Progress</p>' +
+        '<p class="text-xs font-bold text-gray-500 mb-1">Delivery Progress</p>' +
         '<div class="w-full bg-gray-200 h-2 rounded-full overflow-hidden flex">' +
         '<div class="bg-amber-500 h-full transition-all duration-500" style="width: ' + (step * 20) + '%"></div>' +
         '</div>' +
-        '<div class="flex justify-between text-[10px] text-gray-400 mt-1">' +
+        '<div class="flex justify-between text-xs text-gray-400 mt-1">' +
         '<span class="' + (step >= 1 ? 'font-bold text-plant-main' : '') + '">Placed</span>' +
         '<span class="' + (step >= 2 ? 'font-bold text-plant-main' : '') + '">Inspected</span>' +
         '<span class="' + (step >= 3 ? 'font-bold text-plant-main' : '') + '">Packed</span>' +
@@ -134,8 +134,8 @@
         '<div class="flex justify-between items-center text-xs pt-2 border-t border-gray-200 font-bold gap-2">' +
         '<span>Total: <strong class="text-plant-main text-sm">' + formatCurrency(o.totals.netTotal) + '</strong></span>' +
         '<div class="flex items-center gap-2">' +
-        (isPendingPay ? '<a href="/payment/?orderId=' + encodeURIComponent(o.orderId) + '" class="bg-deep-forest hover:bg-primary-container text-white px-3 py-1.5 rounded-xl font-bold text-[11px]">Complete Payment →</a>' : '') +
-        '<button type="button" data-reorder="' + esc(o.orderId) + '" class="bg-amber-500 hover:bg-amber-400 text-plant-dark px-3 py-1.5 rounded-xl font-bold text-[11px] cursor-pointer">Reorder All</button>' +
+        (isPendingPay ? '<a href="/payment/?orderId=' + encodeURIComponent(o.orderId) + '" class="bg-deep-forest hover:bg-primary text-white px-3 py-1.5 rounded-xl font-bold text-xs">Complete Payment →</a>' : '') +
+        '<button type="button" data-reorder="' + esc(o.orderId) + '" class="bg-amber-500 hover:bg-amber-400 text-plant-dark px-3 py-1.5 rounded-xl font-bold text-xs cursor-pointer">Reorder All</button>' +
         '</div>' +
         '</div>' +
         '</div>';

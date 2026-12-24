@@ -80,6 +80,13 @@ eleventyExcludeFromCollections: true
     <changefreq>monthly</changefreq>
     <priority>0.5</priority>
   </url>
+{% for slug in ['shipping', 'refund-policy', 'privacy', 'terms'] %}
+  <url>
+    <loc>https://sango-storefront-production.up.railway.app/{{ slug }}/</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+{% endfor %}
 {% for p in plants.products %}
   <url>
     <loc>https://sango-storefront-production.up.railway.app/products/{{ p.slug }}/</loc>

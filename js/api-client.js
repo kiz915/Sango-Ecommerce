@@ -71,7 +71,7 @@
       };
     });
     var out = {
-      id: o.id, orderId: o.order_id, userId: o.user_id, status: o.status, statusStep: o.status_step || 1,
+      id: o.id, orderId: o.order_id, userId: o.user_id, status: o.status, statusStep: o.status_step != null ? o.status_step : 1,
       trackingNotes: o.tracking_notes, estDeliveryDate: o.est_delivery_date, createdAt: o.created_at,
       paymentMethod: o.payment_method, paymentStatus: o.payment_status, txnId: o.txn_id,
       customerName: o.customer_name, customerPhone: o.customer_phone, customerEmail: o.customer_email,

@@ -33,24 +33,24 @@
     var sold = isSold(p);
     var el = document.createElement('article');
     el.className = 'product-card group bg-white rounded-2xl overflow-hidden border border-outline-variant/30 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col relative';
-    el.dataset.category = p.category; el.dataset.price = p.price; el.dataset.rating = p.rating;
+    el.dataset.category = p.category; el.dataset.price = p.price;
     el.dataset.discount = p.discount || 0; el.dataset.name = p.name;
     var href = productHref(p);
     var attrs = 'data-slug="' + esc(p.slug) + '" data-name="' + esc(p.name) + '" data-variant="' + esc(p.variant) + '" data-category="' + esc(p.category) +
       '" data-size="' + esc(p.size) + '" data-price="' + p.price + '" data-mrp="' + p.mrp + '" data-image="' + esc(p.image) + '" data-stock="' + p.stock + '"';
     el.innerHTML =
-      '<a href="' + href + '" class="relative block aspect-square overflow-hidden bg-surface-container">' +
+      '<a href="' + href + '" class="relative block aspect-[4/5] overflow-hidden bg-surface-container">' +
         '<img src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy" decoding="async" width="300" height="300" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">' +
-        (sold ? '<span class="sold-out-badge absolute top-3 left-3 bg-red-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm z-10">SOLD OUT</span>'
-              : (p.discount ? '<span class="discount-badge absolute top-3 left-3 bg-red-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">SAVE ' + p.discount + '%</span>' : '')) +
+        (sold ? '<span class="sold-out-badge absolute top-3 left-3 bg-red-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full shadow-sm z-10">SOLD OUT</span>'
+              : (p.discount ? '<span class="discount-badge absolute top-3 left-3 bg-red-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full shadow-sm">SAVE ' + p.discount + '%</span>' : '')) +
       '</a>' +
       '<button type="button" aria-label="Add to wishlist" data-wishlist-btn ' + attrs.replace(/data-variant="[^"]*" /, '') + ' class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 backdrop-blur border border-outline-variant/30 flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors shadow-sm z-10"><span class="material-symbols-outlined text-sm">favorite</span></button>' +
       '<div class="p-4 flex flex-col flex-1">' +
-        '<p class="text-[11px] font-semibold text-deep-forest/80 uppercase tracking-wider mb-1">' + esc(p.category) + ' · ' + esc(p.size) + '</p>' +
+        '<p class="text-xs font-semibold text-deep-forest/80 uppercase tracking-wider mb-1">' + esc(p.category) + ' · ' + esc(p.size) + '</p>' +
         '<a href="' + href + '" class="font-headline-sm font-bold text-gray-900 leading-snug hover:text-deep-forest transition-colors text-sm line-clamp-1">' + esc(p.name) + '</a>' +
-        '<div class="flex items-center gap-1.5 mt-1.5"><span class="text-[10px] font-semibold tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60 uppercase">Handcrafted</span></div>' +
+        '<div class="flex items-center gap-1.5 mt-1.5"><span class="text-xs font-semibold tracking-wider text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200/60 uppercase">Handcrafted</span></div>' +
         '<div class="mt-auto pt-3 flex items-end justify-between gap-2">' +
-          '<div><span class="live-price text-base font-bold text-deep-forest">₹' + p.price + '</span>' + (p.mrp > p.price ? '<span class="live-mrp ml-1 text-xs text-gray-400 line-through">₹' + p.mrp + '</span>' : '') + '</div>' +
+          '<div><span class="live-price text-base font-bold text-deep-forest">₹' + Number(p.price).toLocaleString('en-IN') + '</span>' + (p.mrp > p.price ? '<span class="live-mrp ml-1 text-xs text-gray-400 line-through">₹' + Number(p.mrp).toLocaleString('en-IN') + '</span>' : '') + '</div>' +
           '<button type="button" ' + (sold ? 'disabled' : 'data-add-to-cart') + ' ' + attrs + ' aria-label="Add ' + esc(p.name) + ' to cart" class="' + (sold ? BTN_SOLD : BTN_ADD) + '">' + (sold ? 'Sold Out' : 'Add +') + '</button>' +
         '</div>' +
       '</div>';
@@ -60,16 +60,16 @@
   function patchCard(card, p) {
     var sold = isSold(p);
     card.dataset.price = p.price; card.dataset.discount = p.discount || 0; card.dataset.name = p.name;
-    card.dataset.rating = p.rating; card.dataset.category = p.category;
+    card.dataset.category = p.category;
 
     // price & mrp
     var priceEl = card.querySelector('.text-base.font-bold.text-deep-forest');
     if (priceEl) {
-      priceEl.textContent = '₹' + p.price;
+      priceEl.textContent = '₹' + Number(p.price).toLocaleString('en-IN');
       var mrpEl = card.querySelector('.line-through');
       if (p.mrp > p.price) {
         if (!mrpEl) { mrpEl = document.createElement('span'); mrpEl.className = 'ml-1 text-xs text-gray-400 line-through'; priceEl.parentNode.appendChild(mrpEl); }
-        mrpEl.textContent = '₹' + p.mrp;
+        mrpEl.textContent = '₹' + Number(p.mrp).toLocaleString('en-IN');
       } else if (mrpEl) { mrpEl.remove(); }
     }
 
@@ -86,7 +86,7 @@
       if (discBadge) discBadge.remove();
       if (!soldBadge && imgLink) {
         var b = document.createElement('span');
-        b.className = 'sold-out-badge absolute top-3 left-3 bg-red-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm z-10';
+        b.className = 'sold-out-badge absolute top-3 left-3 bg-red-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full shadow-sm z-10';
         b.textContent = 'SOLD OUT'; imgLink.appendChild(b);
       }
     } else {
@@ -94,7 +94,7 @@
       if (p.discount && imgLink) {
         if (!discBadge) {
           discBadge = document.createElement('span');
-          discBadge.className = 'absolute top-3 left-3 bg-red-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm';
+          discBadge.className = 'absolute top-3 left-3 bg-red-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full shadow-sm';
           imgLink.appendChild(discBadge);
         }
         discBadge.textContent = 'SAVE ' + p.discount + '%';
@@ -189,12 +189,12 @@
     }
     var priceEl = document.getElementById('pdp-price');
     if (priceEl) {
-      priceEl.textContent = '₹' + p.price;
+      priceEl.textContent = '₹' + Number(p.price).toLocaleString('en-IN');
       var wrap = priceEl.parentNode;
       Array.prototype.slice.call(wrap.querySelectorAll('.line-through, .bg-red-50')).forEach(function (n) { n.remove(); });
       if (p.mrp > p.price) {
-        var m = document.createElement('span'); m.className = 'text-lg text-gray-400 line-through'; m.textContent = '₹' + p.mrp; wrap.appendChild(m);
-        var s = document.createElement('span'); s.className = 'bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-2.5 py-1 rounded-lg'; s.textContent = 'Save ₹' + (p.mrp - p.price); wrap.appendChild(s);
+        var m = document.createElement('span'); m.className = 'text-lg text-gray-400 line-through'; m.textContent = '₹' + Number(p.mrp).toLocaleString('en-IN'); wrap.appendChild(m);
+        var s = document.createElement('span'); s.className = 'bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-2.5 py-1 rounded-lg'; s.textContent = 'Save ₹' + (p.mrp - p.price).toLocaleString('en-IN'); wrap.appendChild(s);
       }
     }
     btns.forEach(function (b) { b.dataset.price = p.price; b.dataset.mrp = p.mrp; b.dataset.stock = p.stock; });

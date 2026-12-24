@@ -58,4 +58,33 @@ class WebSecurityRoutesTest {
         assertEquals(401, postJson("/api/cart/sync", "{\"email\":\"test@example.com\"}").statusCode());
         assertEquals(200, postJson("/api/cart/validate", "{\"items\":[]}").statusCode());
     }
+
+    @Test
+    @DisplayName("Removed order and payment endpoints must not be reachable")
+    void legacyOrderAndPaymentRoutesClosed() throws Exception {
+        for (String path : new String[]{"/api/orders", "/api/payments/intent", "/api/payments/stripe/create-intent",
+                "/api/payments/stripe/confirm", "/api/payments/verify", "/api/payments/webhook"}) {
+            assertEquals(401, postJson(path, "{}").statusCode(), path);
+        }
+    }
+
+    @Test
+    @DisplayName("Contact form rejects invalid input")
+    void contactFormIsValidated() throws Exception {
+        assertEquals(400, postJson("/api/contact", "{\"name\":\"\",\"email\":\"nope\",\"message\":\"\"}").statusCode());
+    }
+
+    @Test
+    @DisplayName("Changing X-Forwarded-For does not bypass the rate limit")
+    void forwardedForCannotBypassRateLimit() throws Exception {
+        int last = 0;
+        for (int i = 0; i < 16; i++) {
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create("http://localhost:" + port + "/api/admin/none"))
+                    .header("X-Forwarded-For", "10.0.0." + i)
+                    .GET().build();
+            last = http.send(req, HttpResponse.BodyHandlers.ofString()).statusCode();
+        }
+        assertEquals(429, last);
+    }
 }

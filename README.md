@@ -25,8 +25,8 @@ Built with a **Decoupled Architecture**: Eleventy (11ty v3) powers lightning-fas
 
 ### 🛡️ Production Security & Payments
 * **Spring Security JWT Filter**: Backend validates Supabase JWT signatures (`JwtAuthFilter`), strictly enforcing `ROLE_ADMIN` on `/api/admin/**` endpoints.
-* **Server-Verified COD**: Cash on Delivery requires server confirmation (`/api/payments/cod/confirm`) with pessimistic concurrency locking.
-* **Webhook Signature Verification**: Cryptographic HMAC-SHA256 signature verification for payment webhooks.
+* **Database-Side Orders**: Orders are placed by the `place_order` function in Supabase, which computes prices, stock, coupons and delivery itself.
+* **Razorpay Payments**: Online payments run through the Supabase Edge Function `payments`. The Spring Boot backend has no order or payment endpoints.
 * **Hardened Headers & CSP**: Built-in Content Security Policy, X-Frame-Options, X-Content-Type-Options, and Referrer-Policy via production server.
 
 ### 🛠️ Admin Dashboard (`/admin/`)
@@ -124,7 +124,7 @@ cd backend
 2. Set up two services:
    - **Storefront (Node.js)**: Runs `npm run build && node server.js`.
    - **Backend API (Spring Boot)**: Runs `./mvnw clean package` and `java -jar target/*.jar`.
-3. Configure the production environment variables from `.env.example` (including `SPRING_DATASOURCE_URL`, `SUPABASE_URL`, `ADMIN_EMAILS`, and `PAYMENT_SECRET`).
+3. Configure the production environment variables from `.env.example` (including `SPRING_DATASOURCE_URL`, `SUPABASE_URL`, and `ADMIN_EMAILS`).
 
 ---
 

@@ -87,11 +87,11 @@
           '<img src="' + escapeHTML(p.image) + '" alt="' + escapeHTML(p.name) + '" class="w-11 h-11 rounded-lg object-cover bg-gray-100 shrink-0 border border-outline-variant/30">' +
           '<div class="flex-1 min-w-0">' +
             '<p class="font-bold text-xs text-gray-900 group-hover:text-deep-forest transition-colors truncate">' + escapeHTML(p.name) + '</p>' +
-            '<p class="text-[10px] text-gray-500 uppercase tracking-wider">' + escapeHTML(p.category) + (p.size ? ' · ' + escapeHTML(p.size) : '') + '</p>' +
+            '<p class="text-xs text-gray-500 uppercase tracking-wider">' + escapeHTML(p.category) + (p.size ? ' · ' + escapeHTML(p.size) : '') + '</p>' +
           '</div>' +
           '<div class="text-right shrink-0">' +
-            '<span class="text-xs font-bold text-deep-forest">₹' + p.price + '</span>' +
-            (p.mrp > p.price ? '<p class="text-[10px] text-gray-400 line-through">₹' + p.mrp + '</p>' : '') +
+            '<span class="text-xs font-bold text-deep-forest">₹' + Number(p.price).toLocaleString('en-IN') + '</span>' +
+            (p.mrp > p.price ? '<p class="text-xs text-gray-400 line-through">₹' + Number(p.mrp).toLocaleString('en-IN') + '</p>' : '') +
           '</div>' +
         '</a>';
     });
@@ -172,7 +172,7 @@
     if (countEl) countEl.textContent = matches.length + ' plant' + (matches.length === 1 ? '' : 's');
 
     if (!matches.length) {
-      grid.className = 'block text-center py-16 bg-white rounded-3xl border border-outline-variant/30 shadow-sm';
+      grid.className = 'block text-center py-16 bg-white rounded-2xl border border-outline-variant/30 shadow-sm';
       grid.innerHTML =
         '<div class="text-6xl mb-4"><span class="material-symbols-outlined ico" aria-hidden="true">potted_plant</span></div>' +
         '<h2 class="font-headline-lg font-bold text-2xl text-deep-forest mb-2">No results found for "' + escapeHTML(q) + '"</h2>' +
@@ -183,19 +183,18 @@
 
     grid.innerHTML = matches.map(function (p) {
       return '<article class="product-card group bg-white rounded-2xl overflow-hidden border border-outline-variant/30 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col relative" data-slug="' + p.slug + '">' +
-        '<a href="/products/' + p.slug + '/" class="relative block aspect-square overflow-hidden bg-surface-container">' +
+        '<a href="/products/' + p.slug + '/" class="relative block aspect-[4/5] overflow-hidden bg-surface-container">' +
           '<img src="' + escapeHTML(p.image) + '" alt="' + escapeHTML(p.name) + '" loading="lazy" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">' +
-          (p.discount ? '<span class="absolute top-3 left-3 bg-red-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-sm">SAVE ' + p.discount + '%</span>' : '') +
+          (p.discount ? '<span class="absolute top-3 left-3 bg-red-600 text-white text-xs font-bold px-2.5 py-0.5 rounded-full shadow-sm">SAVE ' + p.discount + '%</span>' : '') +
         '</a>' +
         '<button type="button" aria-label="Add to wishlist" data-wishlist-btn data-slug="' + p.slug + '" data-name="' + escapeHTML(p.name) + '" data-category="' + escapeHTML(p.category) + '" data-size="' + escapeHTML(p.size) + '" data-price="' + p.price + '" data-mrp="' + p.mrp + '" data-image="' + escapeHTML(p.image) + '" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/90 backdrop-blur border border-outline-variant/30 flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors shadow-sm z-10">' +
           '<span class="material-symbols-outlined text-sm">favorite</span>' +
         '</button>' +
         '<div class="p-4 flex flex-col flex-1">' +
-          '<p class="text-[11px] font-semibold text-deep-forest/80 uppercase tracking-wider mb-1">' + escapeHTML(p.category) + ' · ' + escapeHTML(p.size) + '</p>' +
+          '<p class="text-xs font-semibold text-deep-forest/80 uppercase tracking-wider mb-1">' + escapeHTML(p.category) + ' · ' + escapeHTML(p.size) + '</p>' +
           '<a href="/products/' + p.slug + '/" class="font-headline-sm font-bold text-gray-900 leading-snug hover:text-deep-forest transition-colors text-sm line-clamp-1">' + escapeHTML(p.name) + '</a>' +
-          (p.rating ? '<div class="flex items-center gap-1 mt-1.5"><span class="text-amber-gold text-xs">★★★★★</span><span class="text-[11px] text-on-surface-variant font-medium">' + escapeHTML(p.rating) + (p.reviews ? ' (' + escapeHTML(p.reviews) + ')' : '') + '</span></div>' : '') +
           '<div class="mt-auto pt-3 flex items-end justify-between gap-2">' +
-            '<div><span class="text-base font-bold text-deep-forest">₹' + p.price + '</span>' + (p.mrp > p.price ? '<span class="ml-1 text-xs text-gray-400 line-through">₹' + p.mrp + '</span>' : '') + '</div>' +
+            '<div><span class="text-base font-bold text-deep-forest">₹' + Number(p.price).toLocaleString('en-IN') + '</span>' + (p.mrp > p.price ? '<span class="ml-1 text-xs text-gray-400 line-through">₹' + Number(p.mrp).toLocaleString('en-IN') + '</span>' : '') + '</div>' +
             '<button type="button" data-add-to-cart data-slug="' + p.slug + '" data-name="' + escapeHTML(p.name) + '" data-variant="' + escapeHTML(p.variant || '') + '" data-category="' + escapeHTML(p.category) + '" data-size="' + escapeHTML(p.size) + '" data-price="' + p.price + '" data-mrp="' + p.mrp + '" data-image="' + escapeHTML(p.image) + '" class="bg-amber-gold hover:bg-amber-400 text-deep-forest text-xs font-bold px-3.5 py-1.5 rounded-full transition-colors shrink-0 shadow-sm">Add +</button>' +
           '</div>' +
         '</div>' +

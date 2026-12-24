@@ -194,7 +194,7 @@
         '<img src="' + safeImage + '" alt="" class="w-14 h-14 rounded-xl object-cover bg-green-50 shrink-0">' +
         '<div class="flex-1 min-w-0">' +
         '<p class="font-bold text-xs text-gray-900 truncate"><a href="/products/' + safeSlug + '/" class="hover:text-plant-main">' + safeName + '</a></p>' +
-        '<p class="text-[11px] text-gray-400">' + safeCat + ' · ' + safeSize + '</p>' +
+        '<p class="text-xs text-gray-400">' + safeCat + ' · ' + safeSize + '</p>' +
         '<p class="text-xs font-bold text-plant-main">₹' + Number(i.price || 0).toLocaleString('en-IN') + '</p>' +
         '</div>' +
         '<div class="flex items-center gap-2 shrink-0">' +

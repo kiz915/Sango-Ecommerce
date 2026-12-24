@@ -27,8 +27,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     // Route-specific limits (requests per minute per IP)
     private static final int LIMIT_AUTH_ADMIN = 15;
-    private static final int LIMIT_ORDERS = 10;
-    private static final int LIMIT_PAYMENTS = 20;
+    private static final int LIMIT_CHAT = 20;
     private static final int LIMIT_CONTACT = 5;
     private static final int LIMIT_UPLOADS = 10;
     private static final int LIMIT_GENERAL = 120;
@@ -55,7 +54,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
         String clientIp = resolveClientIp(request);
         int maxAllowed = resolveLimit(path, request.getMethod());
-        String bucketKey = pathCategory(path) + ":" + clientIp;
+        String bucketKey = pathCategory(path, request.getMethod()) + ":" + clientIp;
 
         long now = System.currentTimeMillis();
         maybeCleanup(now);
@@ -75,7 +74,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             response.setHeader("Retry-After", "60");
             response.getWriter().write(String.format(
                     "{\"error\":\"Too Many Requests\",\"message\":\"Rate limit exceeded for %s. Please retry in 60 seconds.\"}",
-                    pathCategory(path)
+                    pathCategory(path, request.getMethod())
             ));
             return;
         }
@@ -86,27 +85,22 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private int resolveLimit(String path, String method) {
         if (path.startsWith("/api/admin")) return LIMIT_AUTH_ADMIN;
-        if (path.startsWith("/api/orders") && "POST".equalsIgnoreCase(method)) return LIMIT_ORDERS;
-        if (path.startsWith("/api/payments")) return LIMIT_PAYMENTS;
+        if (path.startsWith("/api/chat") && "POST".equalsIgnoreCase(method)) return LIMIT_CHAT;
         if (path.startsWith("/api/contact")) return LIMIT_CONTACT;
         if (path.contains("upload-image")) return LIMIT_UPLOADS;
         return LIMIT_GENERAL;
     }
 
-    private String pathCategory(String path) {
+    private String pathCategory(String path, String method) {
         if (path.startsWith("/api/admin")) return "admin";
-        if (path.startsWith("/api/orders")) return "orders";
-        if (path.startsWith("/api/payments")) return "payments";
+        if (path.startsWith("/api/chat") && "POST".equalsIgnoreCase(method)) return "chat";
         if (path.startsWith("/api/contact")) return "contact";
         if (path.contains("upload-image")) return "uploads";
         return "general";
     }
 
     private String resolveClientIp(HttpServletRequest request) {
-        String xForwardedFor = request.getHeader("X-Forwarded-For");
-        if (xForwardedFor != null && !xForwardedFor.isBlank()) {
-            return xForwardedFor.split(",")[0].trim();
-        }
+        // Railway's edge overwrites X-Real-IP. X-Forwarded-For can carry caller-supplied values, so it is never trusted.
         String xRealIp = request.getHeader("X-Real-IP");
         if (xRealIp != null && !xRealIp.isBlank()) {
             return xRealIp.trim();

@@ -1,5 +1,7 @@
 package com.sangofiora.backend.controller;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 import com.sangofiora.backend.model.Enquiry;
 import com.sangofiora.backend.repository.EnquiryRepository;
 import com.sangofiora.backend.service.SpreadsheetService;
@@ -28,21 +30,27 @@ public class ContactController {
     @Data
     public static class ContactRequest {
         @NotBlank(message = "Name is required")
+        @Size(max = 120)
         private String name;
 
         @NotBlank(message = "Email is required")
         @Email(message = "Valid email is required")
+        @Size(max = 200)
         private String email;
 
+        @Size(max = 30)
         private String phone;
+
+        @Size(max = 200)
         private String subject;
 
         @NotBlank(message = "Message is required")
+        @Size(max = 4000)
         private String message;
     }
 
     @PostMapping("/contact")
-    public ResponseEntity<Map<String, Object>> submitEnquiry(@RequestBody ContactRequest req) {
+    public ResponseEntity<Map<String, Object>> submitEnquiry(@Valid @RequestBody ContactRequest req) {
         Enquiry enquiry = Enquiry.builder()
                 .name(req.getName())
                 .email(req.getEmail())

@@ -29,7 +29,7 @@ description: Track your handcrafted artificial plant delivery status across Indi
     <div id="track-result" class="hidden space-y-6">
       
       <!-- 1. Dark Emerald Header Banner Card matching Figma -->
-      <div class="bg-[#0F291E] rounded-3xl p-6 md:p-8 text-white shadow-md relative overflow-hidden">
+      <div class="bg-deep-forest rounded-2xl p-6 md:p-8 text-white shadow-md relative overflow-hidden">
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <h2 id="banner-order-id" class="text-xl md:text-2xl font-bold font-sans tracking-tight text-white">
@@ -51,7 +51,7 @@ description: Track your handcrafted artificial plant delivery status across Indi
       <div id="track-cancel-bar" class="hidden items-center justify-between p-4 bg-amber-50 border border-amber-200/80 rounded-2xl text-xs">
         <div>
           <p class="font-bold text-amber-900">1-Hour Cancellation Window Active</p>
-          <p id="track-cancel-timer" class="text-amber-800 text-[11px] mt-0.5">Order placed recently. You may cancel before styling & packaging begins.</p>
+          <p id="track-cancel-timer" class="text-amber-800 text-xs mt-0.5">Order placed recently. You may cancel before styling & packaging begins.</p>
         </div>
         <button id="track-cancel-action-btn" type="button" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-full shadow-sm transition-all shrink-0 cursor-pointer">
           Cancel Order
@@ -59,7 +59,7 @@ description: Track your handcrafted artificial plant delivery status across Indi
       </div>
 
       <!-- 2. Live 5-Stage White-Glove Fulfillment Status Card matching Figma Artboard 3 -->
-      <div class="bg-white rounded-3xl border border-outline-variant/30 shadow-sm p-6 md:p-8 space-y-4">
+      <div class="bg-white rounded-2xl border border-outline-variant/30 shadow-sm p-6 md:p-8 space-y-4">
         <h3 class="font-bold text-sm md:text-base text-gray-900">
           Live 5-Stage White-Glove Fulfillment Status
         </h3>
@@ -68,45 +68,45 @@ description: Track your handcrafted artificial plant delivery status across Indi
         <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-left">
           
           <!-- Box 1 -->
-          <div id="pipe-card-1" class="p-4 rounded-2xl bg-[#EBF5EE] text-[#1B4332] border border-emerald-200/60 transition-all">
+          <div id="pipe-card-1" class="p-4 rounded-2xl bg-[#EBF5EE] text-deep-forest border border-emerald-200/60 transition-all">
             <span id="pipe-icon-1" class="text-xs font-bold block mb-1"><span class="material-symbols-outlined ico" aria-hidden="true">check</span> 1</span>
             <p class="font-bold text-xs leading-snug">Order Placed</p>
-            <p id="pipe-sub-1" class="text-[11px] opacity-75 mt-0.5">16:30 PM</p>
+            <p id="pipe-sub-1" class="text-xs opacity-75 mt-0.5">16:30 PM</p>
           </div>
 
           <!-- Box 2 -->
-          <div id="pipe-card-2" class="p-4 rounded-2xl bg-[#EBF5EE] text-[#1B4332] border border-emerald-200/60 transition-all">
+          <div id="pipe-card-2" class="p-4 rounded-2xl bg-[#EBF5EE] text-deep-forest border border-emerald-200/60 transition-all">
             <span id="pipe-icon-2" class="text-xs font-bold block mb-1"><span class="material-symbols-outlined ico" aria-hidden="true">check</span> 2</span>
             <p class="font-bold text-xs leading-snug">Quality Inspected</p>
-            <p id="pipe-sub-2" class="text-[11px] opacity-75 mt-0.5">17:15 PM</p>
+            <p id="pipe-sub-2" class="text-xs opacity-75 mt-0.5">17:15 PM</p>
           </div>
 
           <!-- Box 3 -->
-          <div id="pipe-card-3" class="p-4 rounded-2xl bg-[#EBF5EE] text-[#1B4332] border border-emerald-200/60 transition-all">
+          <div id="pipe-card-3" class="p-4 rounded-2xl bg-[#EBF5EE] text-deep-forest border border-emerald-200/60 transition-all">
             <span id="pipe-icon-3" class="text-xs font-bold block mb-1"><span class="material-symbols-outlined ico" aria-hidden="true">check</span> 3</span>
             <p class="font-bold text-xs leading-snug">Eco-Pot Packaging</p>
-            <p id="pipe-sub-3" class="text-[11px] opacity-75 mt-0.5">18:00 PM</p>
+            <p id="pipe-sub-3" class="text-xs opacity-75 mt-0.5">18:00 PM</p>
           </div>
 
           <!-- Box 4 -->
           <div id="pipe-card-4" class="p-4 rounded-2xl bg-[#F59E0B] text-white shadow-md border-0 transition-all">
             <span id="pipe-icon-4" class="text-xs font-bold block mb-1"><span class="material-symbols-outlined ico" aria-hidden="true">local_shipping</span> 4</span>
             <p class="font-bold text-xs leading-snug">Out for Delivery</p>
-            <p id="pipe-sub-4" class="text-[11px] text-white/90 mt-0.5">In Transit</p>
+            <p id="pipe-sub-4" class="text-xs text-white/90 mt-0.5">In Transit</p>
           </div>
 
           <!-- Box 5 -->
           <div id="pipe-card-5" class="p-4 rounded-2xl bg-[#F3F4F6] text-gray-500 border border-gray-100 transition-all">
             <span id="pipe-icon-5" class="text-xs font-bold block mb-1"><span class="material-symbols-outlined ico" aria-hidden="true">inventory_2</span> 5</span>
             <p class="font-bold text-xs leading-snug">Delivered</p>
-            <p id="pipe-sub-5" class="text-[11px] opacity-75 mt-0.5">Pending</p>
+            <p id="pipe-sub-5" class="text-xs opacity-75 mt-0.5">Pending</p>
           </div>
 
         </div>
       </div>
 
       <!-- 3. Consignment & Customer Details Card matching Figma Artboard 3 -->
-      <div class="bg-white rounded-3xl border border-outline-variant/30 shadow-sm p-6 md:p-8 space-y-4">
+      <div class="bg-white rounded-2xl border border-outline-variant/30 shadow-sm p-6 md:p-8 space-y-4">
         <h3 class="font-headline-sm font-bold text-base md:text-lg text-deep-forest border-b border-gray-100 pb-3">
           Consignment &amp; Customer Details
         </h3>
@@ -139,7 +139,7 @@ description: Track your handcrafted artificial plant delivery status across Indi
     </div>
 
     <!-- Not Found Alert -->
-    <div id="track-not-found" class="hidden text-center py-12 bg-white rounded-3xl border border-outline-variant/30 p-8 shadow-sm max-w-xl mx-auto space-y-3">
+    <div id="track-not-found" class="hidden text-center py-12 bg-white rounded-2xl border border-outline-variant/30 p-8 shadow-sm max-w-xl mx-auto space-y-3">
       <div class="text-4xl"><span class="material-symbols-outlined ico" aria-hidden="true">search</span></div>
       <h3 class="font-bold text-gray-900 text-base">Order Not Found</h3>
       <p id="track-not-found-msg" class="text-xs text-gray-500 max-w-sm mx-auto">Please check your Order ID from your confirmation receipt or try searching another order.</p>
@@ -195,7 +195,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (sub) sub.textContent = i === 1 ? 'Cancelled' : 'Halted';
       } else if (i < step) {
         // Completed step: pale mint green card
-        card.className = 'p-4 rounded-2xl bg-[#EBF5EE] text-[#1B4332] border border-emerald-200/60 transition-all';
+        card.className = 'p-4 rounded-2xl bg-[#EBF5EE] text-deep-forest border border-emerald-200/60 transition-all';
         if (icon) icon.textContent = '' + i;
         if (sub) sub.textContent = 'Completed';
       } else if (i === step) {

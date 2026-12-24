@@ -75,6 +75,7 @@ module.exports = {
         body: ['Inter', 'sans-serif'],
       },
       fontSize: {
+        'xs': ['13px', { lineHeight: '1.45' }],
         'body-lg': ['18px', { lineHeight: '1.6', fontWeight: '400' }],
         'headline-lg': ['32px', { lineHeight: '1.3', fontWeight: '600' }],
         'headline-sm': ['24px', { lineHeight: '1.4', fontWeight: '600' }],
@@ -82,7 +83,7 @@ module.exports = {
         'display-lg-mobile': ['40px', { lineHeight: '1.2', fontWeight: '700' }],
         'label-md': ['14px', { lineHeight: '1.2', letterSpacing: '0.05em', fontWeight: '600' }],
         'body-md': ['16px', { lineHeight: '1.6', fontWeight: '400' }],
-        'label-sm': ['12px', { lineHeight: '1.2', fontWeight: '500' }]
+        'label-sm': ['13px', { lineHeight: '1.2', fontWeight: '500' }]
       }
     }
   },

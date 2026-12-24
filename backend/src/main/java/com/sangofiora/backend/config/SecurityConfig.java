@@ -57,15 +57,6 @@ public class SecurityConfig {
                     "/error"
                 ).permitAll();
 
-                // Public Checkout & Payment Routes (with rate-limiting & signature protection)
-                auth.requestMatchers(HttpMethod.POST, "/api/orders").permitAll();
-                auth.requestMatchers(HttpMethod.GET, "/api/orders/track/**").permitAll();
-                auth.requestMatchers(HttpMethod.POST, "/api/payments/intent").permitAll();
-                auth.requestMatchers(HttpMethod.POST, "/api/payments/stripe/create-intent").permitAll();
-                auth.requestMatchers(HttpMethod.POST, "/api/payments/stripe/confirm").permitAll();
-                auth.requestMatchers(HttpMethod.POST, "/api/payments/verify").permitAll();
-                auth.requestMatchers(HttpMethod.POST, "/api/payments/webhook").permitAll();
-
                 // Admin-only endpoints
                 auth.requestMatchers("/api/admin/**").hasRole("ADMIN");
                 auth.requestMatchers("/api/spreadsheet/deliveries/**").hasRole("ADMIN");
@@ -79,10 +70,8 @@ public class SecurityConfig {
                 // Public AI Storefront Chatbot (authenticates optional JWT for order context)
                 auth.requestMatchers("/api/chat", "/api/chat/**").permitAll();
 
-                // Protected Customer & Order endpoints (Ownership verified in controller)
-                auth.requestMatchers("/api/orders/**").authenticated();
+                // Orders, payments and admin live in Supabase; those routes no longer exist here.
                 auth.requestMatchers("/api/cart/**").authenticated();
-                auth.requestMatchers("/api/customer/**").authenticated();
 
                 // H2 Console (Development/Test only)
                 if (h2ConsoleEnabled) {

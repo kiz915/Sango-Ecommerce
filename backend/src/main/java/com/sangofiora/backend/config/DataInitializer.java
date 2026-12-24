@@ -13,6 +13,7 @@ import org.springframework.core.io.Resource;
 import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
 
+import org.springframework.beans.factory.annotation.Value;
 import java.io.InputStream;
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -28,32 +29,19 @@ public class DataInitializer implements CommandLineRunner {
     private final ResourceLoader resourceLoader;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @Value("${spring.datasource.url:}")
+    private String datasourceUrl;
+
     @Override
     public void run(String... args) {
+        // Demo data belongs only in the throwaway in-memory database. Never write to the real store on startup.
+        if (!datasourceUrl.startsWith("jdbc:h2:")) return;
         seedProductsIfEmpty();
         seedCouponsIfEmpty();
     }
 
     private void seedProductsIfEmpty() {
         if (productRepository.count() > 0) {
-            log.info("Products already present in database (count: {}). Ensuring realistic stock levels...", productRepository.count());
-            // Ensure some items have low stock (2 or 3) for the low-stock alert badge
-            List<Product> prods = productRepository.findAll();
-            boolean updated = false;
-            for (Product p : prods) {
-                int hash = Math.abs(p.getSlug().hashCode());
-                if (hash % 11 == 0 && (p.getStock() == null || p.getStock() > 5)) {
-                    p.setStock(2);
-                    updated = true;
-                } else if (hash % 7 == 0 && (p.getStock() == null || p.getStock() > 5)) {
-                    p.setStock(3);
-                    updated = true;
-                }
-            }
-            if (updated) {
-                productRepository.saveAll(prods);
-                log.info("Realistic low-stock levels calibrated for urgent items.");
-            }
             return;
         }
 

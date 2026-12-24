@@ -8,7 +8,7 @@ description: Thank you for shopping with Sango Fiora. Your handcrafted artificia
   <div class="max-w-3xl mx-auto px-4 md:px-margin-desktop">
 
     <!-- Success Card -->
-    <div class="bg-white rounded-3xl border border-outline-variant/30 shadow-xl overflow-hidden mb-8">
+    <div class="bg-white rounded-2xl border border-outline-variant/30 shadow-xl overflow-hidden mb-8">
       
       <!-- Card Header Banner -->
       <div class="bg-deep-forest text-white p-8 text-center relative overflow-hidden">
@@ -46,7 +46,7 @@ description: Thank you for shopping with Sango Fiora. Your handcrafted artificia
         <!-- 5-Stage Live Fulfillment Pipeline -->
         <div>
           <h2 class="text-sm font-bold text-deep-forest uppercase tracking-wider mb-4 font-label-md">Delivery Progress</h2>
-          <div class="grid grid-cols-5 gap-1.5 text-center text-[10px] md:text-xs">
+          <div class="grid grid-cols-5 gap-1.5 text-center text-xs md:text-xs">
             <div id="step-1" class="p-2.5 rounded-xl bg-amber-gold text-deep-forest font-bold shadow-sm">
               <span class="block text-base mb-1"><span class="material-symbols-outlined ico" aria-hidden="true">edit_note</span></span>
               <span>1. Placed</span>
@@ -102,7 +102,7 @@ description: Thank you for shopping with Sango Fiora. Your handcrafted artificia
             <a id="track-link-btn" href="/track/" class="px-5 py-2.5 rounded-full bg-surface-container-high text-deep-forest text-xs font-bold hover:bg-gray-200 transition-colors">
               Track Status
             </a>
-            <a href="/products/" class="px-6 py-2.5 rounded-full bg-deep-forest text-white text-xs font-bold hover:bg-primary-container transition-colors shadow-md">
+            <a href="/products/" class="px-6 py-2.5 rounded-full bg-deep-forest text-white text-xs font-bold hover:bg-primary transition-colors shadow-md">
               Continue Shopping →
             </a>
           </div>
@@ -156,7 +156,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     // Update steps
-    var step = order.statusStep || 1;
+    var step = order.statusStep != null ? order.statusStep : 1;
     for (var s = 1; s <= 5; s++) {
       var stepEl = document.getElementById('step-' + s);
       if (stepEl) {
@@ -202,8 +202,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Payment Status badge
     if (badgeEl) {
-      var paymentIdVal = params.get('paymentId');
-      var isPaid = (paymentIdVal && paymentIdVal.indexOf('PAY-') === 0) || (order.payment && order.payment.status === 'Paid') || order.payment_status === 'Paid';
+      var isPaid = order.paymentStatus === 'Paid' || order.payment_status === 'Paid';
       if (isPaid) {
         badgeEl.textContent = 'Paid (Verified)';
         badgeEl.className = 'inline-block mt-0.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
@@ -235,7 +234,7 @@ document.addEventListener('DOMContentLoaded', function () {
             estDeliveryDate: d.est_delivery_date || '4 Business Days',
             paymentStatus: d.payment_status,
             txnId: d.txn_id,
-            statusStep: d.status_step || 1,
+            statusStep: d.status_step != null ? d.status_step : 1,
             subtotal: d.subtotal,
             couponDiscount: d.coupon_discount,
             deliveryFee: d.delivery_fee,

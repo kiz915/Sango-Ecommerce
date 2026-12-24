@@ -65,15 +65,10 @@
     });
   }
   function waitForAuth(attempt) {
-    if (window.__SANGO_INSTANT_ADMIN) {
-      enter(window.__SANGO_INSTANT_ADMIN);
-    }
     attempt = attempt || 0;
     if (!window.SangoSupabase || !window.SangoAuth) {
       if (attempt > 40) {
-        if (!window.__SANGO_INSTANT_ADMIN) {
-          gate('Sign in with your authorized administrator Google account to access Admin Studio.', false);
-        }
+        gate('Sign in with your authorized administrator Google account to access Admin Studio.', false);
         return;
       }
       return setTimeout(function () { waitForAuth(attempt + 1); }, 50);

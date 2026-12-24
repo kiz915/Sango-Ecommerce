@@ -2,7 +2,7 @@
 <div id="auth-modal" class="fixed inset-0 z-[100] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="auth-title">
   <div id="auth-backdrop" class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
 
-  <div class="relative w-full max-w-[420px] bg-white rounded-3xl shadow-2xl overflow-hidden">
+  <div class="relative w-full max-w-[420px] bg-white rounded-2xl shadow-2xl overflow-hidden">
     <button type="button" id="auth-close" aria-label="Close sign in"
  class="absolute top-4 right-4 w-9 h-9 rounded-full flex items-center justify-center text-gray-500 hover:bg-gray-100 transition-colors">
       <span class="material-symbols-outlined text-xl">close</span>
@@ -37,7 +37,7 @@
         <!-- Elegant Divider -->
         <div class="relative my-4 flex items-center justify-center">
           <div class="w-full border-t border-gray-200"></div>
-          <span class="absolute bg-white px-3 text-[11px] font-medium uppercase tracking-wider text-gray-400">or sign in with email</span>
+          <span class="absolute bg-white px-3 text-xs font-medium uppercase tracking-wider text-gray-400">or sign in with email</span>
         </div>
 
         <form id="auth-form" class="space-y-3 text-left" novalidate>
@@ -48,11 +48,11 @@
           </div>
           <p id="auth-error" class="hidden text-xs font-medium text-red-600" role="alert"></p>
           <button id="auth-submit" type="submit"
- class="w-full h-12 rounded-xl bg-deep-forest hover:bg-primary-container text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+ class="w-full h-12 rounded-xl bg-deep-forest hover:bg-primary text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
             <span id="auth-submit-label">Email me a sign-in link</span>
           </button>
         </form>
-        <p class="text-[11px] text-gray-400 mt-4 leading-relaxed text-center">By continuing you agree to our terms. We only use your email for sign-in, order updates and delivery support.</p>
+        <p class="text-xs text-gray-400 mt-4 leading-relaxed text-center">By continuing you agree to our terms. We only use your email for sign-in, order updates and delivery support.</p>
       </div>
 
       <!-- Step 2: check inbox -->

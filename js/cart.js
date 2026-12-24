@@ -600,7 +600,7 @@
         shipText.textContent = 'Add ' + formatCurrency(needed) + ' more for FREE Delivery';
         if (shipPct) shipPct.textContent = pct + '%';
         shipFill.style.width = pct + '%';
-        shipFill.className = 'bg-[#1B4332] h-full transition-all duration-500 rounded-full';
+        shipFill.className = 'bg-deep-forest h-full transition-all duration-500 rounded-full';
       }
     }
 
@@ -645,7 +645,7 @@
         '<img src="' + safeImage + '" alt="" loading="lazy" class="w-14 h-14 rounded-xl object-cover bg-green-50 shrink-0">' +
         '<div class="flex-1 min-w-0">' +
         '<p class="font-bold text-xs text-gray-900 truncate">' + safeName + '</p>' +
-        (i.size ? '<p class="text-[11px] text-gray-400">' + safeSize + ' · Pot Included</p>' : '') +
+        (i.size ? '<p class="text-xs text-gray-400">' + safeSize + ' · Pot Included</p>' : '') +
         '<p class="text-xs font-bold text-plant-main">' + formatCurrency(i.price) + '</p></div>' +
         '<div class="flex items-center gap-1 shrink-0">' +
         '<button type="button" data-dec="' + safeSlug + '" class="w-7 h-7 rounded-lg border border-gray-200 hover:bg-green-50 font-bold text-xs">−</button>' +

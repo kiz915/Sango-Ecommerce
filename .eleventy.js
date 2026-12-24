@@ -36,6 +36,8 @@ module.exports = function(eleventyConfig) {
     return filePath;
   });
 
+  eleventyConfig.addNunjucksFilter('inr', function(n) { return Number(n || 0).toLocaleString('en-IN'); });
+
   eleventyConfig.addNunjucksFilter('json', function(v) { return JSON.stringify(v); });
 
   eleventyConfig.addNunjucksFilter('related', function(products, category, slug) {

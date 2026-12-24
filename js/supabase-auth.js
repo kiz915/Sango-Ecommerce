@@ -9,6 +9,7 @@
   var currentUser = null;
   var currentProfile = null;
   var currentSession = null;
+  var serverAdminId = null; // user id the database's is_admin() confirmed; only controls what the UI shows
   var _initPromise = null;
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -17,7 +18,7 @@
   // session events must not re-trigger cart / wishlist / admin handlers (this caused a request loop).
   var lastSig = null;
   function emit() {
-    var sig = (currentUser ? currentUser.id : 'anon') + '|' + (currentProfile ? (currentProfile.role || '') + '|' + (currentProfile.full_name || '') : '');
+    var sig = (currentUser ? currentUser.id : 'anon') + '|' + (currentProfile ? (currentProfile.role || '') + '|' + (currentProfile.full_name || '') : '') + '|' + (serverAdminId || '');
     if (sig === lastSig) return;
     lastSig = sig;
     if (window.AppEvent) window.AppEvent.emit('auth:changed', { user: currentUser, profile: currentProfile });
@@ -39,11 +40,7 @@
       if (currentUser) {
         var appMeta = currentUser.app_metadata || {};
         if (appMeta.role === 'admin' || appMeta.role === 'superadmin') return true;
-        var email = (currentUser.email || '').toLowerCase().trim();
-        var appAdmins = window.SANGO_ADMIN_EMAILS || [];
-        for (var i = 0; i < appAdmins.length; i++) {
-          if ((appAdmins[i] || '').toLowerCase().trim() === email) return true;
-        }
+        if (serverAdminId === currentUser.id) return true;
       }
       return false;
     },
@@ -132,7 +129,7 @@
     signOut: function () {
       var self = this;
       var done = function () {
-        currentUser = null; currentProfile = null; currentSession = null;
+        currentUser = null; currentProfile = null; currentSession = null; serverAdminId = null;
         self.clearUserLocalStorage();
         if (window.CartEngine && window.CartEngine.resetLocalCart) {
           window.CartEngine.resetLocalCart();
@@ -146,7 +143,14 @@
 
     fetchProfile: function () {
       if (!sb() || !currentUser) return Promise.resolve(null);
-      return Promise.resolve(sb().from('profiles').select('*').eq('id', currentUser.id).maybeSingle()).then(function (res) {
+      var uid = currentUser.id;
+      return Promise.all([
+        sb().from('profiles').select('*').eq('id', uid).maybeSingle(),
+        sb().rpc('is_admin')
+      ]).then(function (all) {
+        var res = all[0];
+        if (!currentUser || currentUser.id !== uid) return null; // signed out or switched while loading
+        serverAdminId = all[1] && all[1].data === true ? uid : null;
         if (res && res.data) currentProfile = res.data;
         return currentProfile;
       }).catch(function (err) {
@@ -180,7 +184,7 @@
         }
         currentSession = session || null;
         currentUser = nextUser;
-        if (!currentUser) { currentProfile = null; updateAuthUI(); emit(); return Promise.resolve(null); }
+        if (!currentUser) { currentProfile = null; serverAdminId = null; updateAuthUI(); emit(); return Promise.resolve(null); }
         updateAuthUI();
         emit();
         window.SangoAuth.fetchProfile().then(function () { updateAuthUI(); emit(); });

@@ -20,7 +20,7 @@
   function formatReplyHtml(text) {
     var safe = escapeHtml(text);
     // Bold **text**
-    safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-[#1B4332]">$1</strong>');
+    safe = safe.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-semibold text-deep-forest">$1</strong>');
     // Internal storefront links (strip trailing sentence punctuation and normalize /collections/<cat>/)
     safe = safe.replace(/(\/(?:products|product|product-live|track|checkout|collections|wishlist|contact|cart)\/[^\s<)]*)([.,!?;:]*)/g,
       function (_, rawPath, punct) {
@@ -31,7 +31,7 @@
         } else if (/^\/collections\/[^/?#]+\/$/i.test(cleanPath)) {
           cleanPath = cleanPath.toLowerCase();
         }
-        return '<a href="' + cleanPath + '" class="underline font-medium text-[#1B4332] hover:text-emerald-700">' + cleanPath + '</a>' + trailing;
+        return '<a href="' + cleanPath + '" class="underline font-medium text-deep-forest hover:text-emerald-700">' + cleanPath + '</a>' + trailing;
       });
     safe = safe.replace(/\n/g, '<br>');
     return safe;
@@ -55,10 +55,10 @@
 
     var bubble = document.createElement('div');
     if (role === 'user') {
-      bubble.className = 'max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2.5 bg-[#1B4332] text-white shadow-sm';
+      bubble.className = 'max-w-[85%] rounded-2xl rounded-br-sm px-3.5 py-2.5 bg-deep-forest text-white shadow-sm';
       bubble.textContent = content;
     } else {
-      bubble.className = 'max-w-[88%] rounded-2xl rounded-bl-sm px-3.5 py-2.5 bg-white text-gray-800 border border-[#1B4332]/10 shadow-sm';
+      bubble.className = 'max-w-[88%] rounded-2xl rounded-bl-sm px-3.5 py-2.5 bg-white text-gray-800 border border-deep-forest/10 shadow-sm';
       bubble.innerHTML = formatReplyHtml(content);
     }
 
@@ -73,10 +73,10 @@
     var row = document.createElement('div');
     row.id = 'sango-chat-typing';
     row.className = 'flex justify-start';
-    row.innerHTML = '<div class="rounded-2xl rounded-bl-sm px-3.5 py-2.5 bg-white border border-[#1B4332]/10 text-gray-500 text-xs flex items-center gap-1.5 shadow-sm">' +
-      '<span class="w-1.5 h-1.5 rounded-full bg-[#1B4332]/60 animate-bounce"></span>' +
-      '<span class="w-1.5 h-1.5 rounded-full bg-[#1B4332]/60 animate-bounce" style="animation-delay:0.15s"></span>' +
-      '<span class="w-1.5 h-1.5 rounded-full bg-[#1B4332]/60 animate-bounce" style="animation-delay:0.3s"></span>' +
+    row.innerHTML = '<div class="rounded-2xl rounded-bl-sm px-3.5 py-2.5 bg-white border border-deep-forest/10 text-gray-500 text-xs flex items-center gap-1.5 shadow-sm">' +
+      '<span class="w-1.5 h-1.5 rounded-full bg-deep-forest/60 animate-bounce"></span>' +
+      '<span class="w-1.5 h-1.5 rounded-full bg-deep-forest/60 animate-bounce" style="animation-delay:0.15s"></span>' +
+      '<span class="w-1.5 h-1.5 rounded-full bg-deep-forest/60 animate-bounce" style="animation-delay:0.3s"></span>' +
       '</div>';
     box.appendChild(row);
     box.scrollTop = box.scrollHeight;
@@ -96,7 +96,7 @@
     items.slice(0, 3).forEach(function (text) {
       var btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = 'text-[11px] px-2.5 py-1 rounded-full border border-[#1B4332]/20 bg-white text-[#1B4332] hover:bg-[#1B4332] hover:text-white transition-colors cursor-pointer text-left';
+      btn.className = 'text-xs px-2.5 py-1 rounded-full border border-deep-forest/20 bg-white text-deep-forest hover:bg-primary hover:text-white transition-colors cursor-pointer text-left';
       btn.textContent = text;
       btn.addEventListener('click', function () {
         sendMessage(text);

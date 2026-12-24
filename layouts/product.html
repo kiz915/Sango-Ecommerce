@@ -8,7 +8,7 @@ title: Product
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{{ product.name }} ({{ product.size }}) | Sango Fiora</title>
-  <meta name="description" content="Buy {{ product.name }} {{ product.size }} online in India. Pot included. ₹{{ product.price }} with free delivery over ₹999. Handcrafted from Sango Fiora.">
+  <meta name="description" content="Buy {{ product.name }} {{ product.size }} online in India. Pot included. ₹{{ product.price | inr }} with free delivery over ₹999. Handcrafted from Sango Fiora.">
   <link rel="icon" type="image/png" href="/images/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -36,11 +36,6 @@ title: Product
       "price": "{{ product.price }}",
       "availability": "{% if product.isSoldOut %}https://schema.org/OutOfStock{% else %}https://schema.org/InStock{% endif %}",
       "seller": { "@type": "Organization", "name": "Sango Fiora" }
-    },
-    "aggregateRating": {
-      "@type": "AggregateRating",
-      "ratingValue": "{{ product.rating }}",
-      "reviewCount": "{{ product.reviews }}"
     }
   }
   </script>
@@ -69,7 +64,7 @@ title: Product
 
       <!-- Product Media View -->
       <div class="lg:col-span-6 space-y-4">
-        <div class="relative rounded-3xl overflow-hidden bg-white border border-outline-variant/30 aspect-square shadow-sm group">
+        <div class="relative rounded-2xl overflow-hidden bg-white border border-outline-variant/30 aspect-square shadow-sm group">
           <img src="{{ product.image }}" alt="{{ product.name }} {{ product.size }}" fetchpriority="high" decoding="async" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
           
           {% if product.discount %}
@@ -88,7 +83,7 @@ title: Product
 
       <!-- Product Information Sidebar -->
       <div class="lg:col-span-6 flex flex-col">
-        <div class="bg-white rounded-3xl border border-outline-variant/30 p-6 md:p-8 shadow-sm space-y-6">
+        <div class="bg-white rounded-2xl border border-outline-variant/30 p-6 md:p-8 shadow-sm space-y-6">
           <div>
             <div class="inline-block text-xs font-bold uppercase tracking-widest text-deep-forest bg-surface-container-high px-3.5 py-1 rounded-full mb-3 font-label-sm">
               {{ product.category }}{% if product.variant %} · {{ product.variant }}{% endif %}
@@ -106,10 +101,10 @@ title: Product
           <!-- Price Block -->
           <div class="border-y border-outline-variant/30 py-4">
             <div class="flex items-baseline gap-3">
-              <span id="pdp-price" class="text-3xl sm:text-4xl font-bold text-deep-forest font-headline-lg">₹{{ product.price }}</span>
+              <span id="pdp-price" class="text-3xl sm:text-4xl font-bold text-deep-forest font-headline-lg">₹{{ product.price | inr }}</span>
               {% if product.mrp > product.price %}
-              <span class="text-lg text-gray-400 line-through">₹{{ product.mrp }}</span>
-              <span class="bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-2.5 py-1 rounded-lg font-label-sm">Save ₹{{ product.mrp - product.price }}</span>
+              <span class="text-lg text-gray-400 line-through">₹{{ product.mrp | inr }}</span>
+              <span class="bg-red-50 text-red-600 border border-red-200 text-xs font-bold px-2.5 py-1 rounded-lg font-label-sm">Save ₹{{ (product.mrp - product.price) | inr }}</span>
               {% endif %}
             </div>
             <p class="text-xs text-on-surface-variant/80 mt-1">Inclusive of all taxes · Pot &amp; base included</p>
@@ -144,9 +139,9 @@ title: Product
           <div class="flex items-center justify-between p-3 bg-emerald-50/80 border border-emerald-200/70 rounded-2xl text-xs text-emerald-950 font-medium">
             <span class="flex items-center gap-1.5">
               <span><span class="material-symbols-outlined ico text-emerald-700" aria-hidden="true">savings</span></span>
-              <span><strong>Botanical Value:</strong> Save ₹{{ product.mrp - product.price }} off MRP immediately!</span>
+              <span><strong>Botanical Value:</strong> Save ₹{{ (product.mrp - product.price) | inr }} off MRP immediately!</span>
             </span>
-            <span class="text-[11px] font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">{{ ((product.mrp - product.price) / product.mrp * 100) | round }}% Off</span>
+            <span class="text-xs font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-full">{{ ((product.mrp - product.price) / product.mrp * 100) | round }}% Off</span>
           </div>
           {% endif %}
 
@@ -165,7 +160,7 @@ title: Product
  data-variant="{{ product.variant }}" data-category="{{ product.category }}"
  data-size="{{ product.size }}" data-price="{{ product.price }}" data-mrp="{{ product.mrp }}"
  data-image="{{ product.image }}" data-stock="{{ currentStock }}"
- class="btn-animated flex-1 bg-deep-forest hover:bg-primary-container text-white px-6 py-4 rounded-2xl font-bold text-sm shadow-md flex items-center justify-center gap-2">
+ class="btn-animated flex-1 bg-deep-forest hover:bg-primary text-white px-6 py-4 rounded-2xl font-bold text-sm shadow-md flex items-center justify-center gap-2">
                 <span><span class="material-symbols-outlined ico" aria-hidden="true">shopping_bag</span></span> Add to Cart
               </button>
             </div>
@@ -183,9 +178,9 @@ title: Product
 
           <!-- Trust Badges -->
           <div class="grid grid-cols-3 gap-2 pt-3 border-t border-outline-variant/30 text-center">
-            <div class="p-2"><p class="text-xl mb-0.5"><span class="material-symbols-outlined ico" aria-hidden="true">lock</span></p><p class="text-[10px] font-bold text-on-surface-variant">Secure Razorpay Payments</p></div>
-            <div class="p-2"><p class="text-xl mb-0.5"><span class="material-symbols-outlined ico" aria-hidden="true">spa</span></p><p class="text-[10px] font-bold text-on-surface-variant">Quality Guarantee</p></div>
-            <div class="p-2"><p class="text-xl mb-0.5"><span class="material-symbols-outlined ico" aria-hidden="true">agriculture</span></p><p class="text-[10px] font-bold text-on-surface-variant">Styling Support</p></div>
+            <div class="p-2"><p class="text-xl mb-0.5"><span class="material-symbols-outlined ico" aria-hidden="true">lock</span></p><p class="text-xs font-bold text-on-surface-variant">Secure Razorpay Payments</p></div>
+            <div class="p-2"><p class="text-xl mb-0.5"><span class="material-symbols-outlined ico" aria-hidden="true">spa</span></p><p class="text-xs font-bold text-on-surface-variant">Quality Guarantee</p></div>
+            <div class="p-2"><p class="text-xl mb-0.5"><span class="material-symbols-outlined ico" aria-hidden="true">agriculture</span></p><p class="text-xs font-bold text-on-surface-variant">Styling Support</p></div>
           </div>
         </div>
       </div>
@@ -193,7 +188,7 @@ title: Product
 
     <!-- Structured Tabs (Overview, Styling Tips, Shipping) -->
     <section class="max-w-[1440px] mx-auto px-4 md:px-margin-desktop py-6">
-      <div class="bg-white rounded-3xl border border-outline-variant/30 p-6 md:p-8 shadow-sm">
+      <div class="bg-white rounded-2xl border border-outline-variant/30 p-6 md:p-8 shadow-sm">
         <div class="flex border-b border-outline-variant/30 gap-6 mb-6">
           <button type="button" data-tab="overview" class="pdp-tab active text-base font-bold text-deep-forest border-b-2 border-amber-gold pb-3 transition-all">
             <span class="material-symbols-outlined ico" aria-hidden="true">eco</span> Product Overview
