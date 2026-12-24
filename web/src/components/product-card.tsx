@@ -25,8 +25,8 @@ function ProductCard({ product: p, morph, now }: { product: Product; morph: bool
   const photo = p.images.find((i) => i.kind === "IMAGE");
   return (
     <Link href={`/products/${p.slug}`} className="group block">
-      <div className="relative aspect-4/5 overflow-hidden rounded-[3px] bg-wall">
-        {photo?.cutout && <div className="absolute inset-x-0 bottom-0 h-[14%] bg-wall-deep" />}
+      <div className="glint relative aspect-4/5 overflow-hidden rounded-[3px] bg-wall">
+        {photo?.cutout && <div className="absolute inset-x-0 bottom-0 h-[14%] bg-wood/35" />}
         {photo && (
           <ViewTransition name={morph ? `plant-${p.slug}` : undefined} share="morph" default="none">
             <Image
@@ -44,6 +44,7 @@ function ProductCard({ product: p, morph, now }: { product: Product; morph: bool
             />
           </ViewTransition>
         )}
+        {!photo && <span className="absolute inset-0 grid place-items-center text-muted">Photo coming soon</span>}
         {p.stock === 0 && <span className="absolute left-3 top-3 rounded-[3px] bg-ink px-2 py-0.5 text-sm text-white">Sold out</span>}
       </div>
       <h3 className="mt-4 text-lg leading-snug group-hover:text-oxide">{titleOf(p)}</h3>

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Prose } from "@/components/prose";
-import { getPage, getPages, getShop } from "@/lib/api";
-import { money, plural } from "@/lib/plants";
+import { PageHead } from "@/components/room";
+import { getPage, getPages, getProducts, getShop } from "@/lib/api";
+import { lineUp, money, plural } from "@/lib/plants";
 
 // Finished before it is sent, so an unknown address is a real 404
 export const ensureStatic = "navigation";
@@ -19,26 +20,31 @@ export async function generateMetadata({ params }: PageProps<"/[page]">): Promis
 
 export default async function TextPage({ params }: PageProps<"/[page]">) {
   const { page: slug } = await params;
-  const [page, shop] = await Promise.all([getPage(slug), getShop()]);
+  const [page, shop, products, pages] = await Promise.all([getPage(slug), getShop(), getProducts(), getPages()]);
   if (!page) notFound();
+  // Each page gets its own plant
+  const plants = lineUp(products, Math.max(2, pages.length));
+  const plant = plants[pages.findIndex((p) => p.slug === slug) % plants.length];
   return (
-    <div className="page pt-12">
-      <h1 className="mb-8 text-[clamp(2.5rem,5vw,4rem)]">{page.title}</h1>
-      {slug === "delivery" && (
-        <p className="mb-6 max-w-[45ch] bg-wall p-6 text-xl">
-          {shop.deliveryFee === 0
-            ? "Delivery is free"
-            : `Delivery costs ${money(shop.deliveryFee)}, and is free on orders of ${money(shop.freeDeliveryAbove)} or more`}
-          . Plants arrive about {plural(shop.deliveryDays, "day")} after payment.
+    <>
+      <PageHead title={page.title} plant={plant} />
+      <div className="page pt-10">
+        {slug === "delivery" && (
+          <p className="mb-6 max-w-[45ch] bg-wall p-6 text-xl">
+            {shop.deliveryFee === 0
+              ? "Delivery is free"
+              : `Delivery costs ${money(shop.deliveryFee)}, and is free on orders of ${money(shop.freeDeliveryAbove)} or more`}
+            . Plants arrive about {plural(shop.deliveryDays, "day")} after payment.
+          </p>
+        )}
+        <Prose>{page.body}</Prose>
+        <p className="mt-12 text-muted">
+          Questions?{" "}
+          <Link href="/contact" className="link">
+            Contact us
+          </Link>
         </p>
-      )}
-      <Prose>{page.body}</Prose>
-      <p className="mt-12 text-muted">
-        Questions?{" "}
-        <Link href="/contact" className="link">
-          Contact us
-        </Link>
-      </p>
-    </div>
+      </div>
+    </>
   );
 }

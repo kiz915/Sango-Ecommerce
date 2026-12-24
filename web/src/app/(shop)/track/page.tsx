@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { PageHead } from "@/components/room";
+import { getProducts } from "@/lib/api";
+import { lineUp } from "@/lib/plants";
 import { FindOrder } from "./find-order";
 
 export const metadata: Metadata = {
@@ -7,12 +10,18 @@ export const metadata: Metadata = {
   alternates: { canonical: "/track" },
 };
 
-export default function TrackPage() {
+export default async function TrackPage() {
+  const plant = lineUp(await getProducts(), 4)[1];
   return (
-    <div className="page max-w-xl pt-12">
-      <h1 className="text-[clamp(2.5rem,5vw,4rem)]">Find your order</h1>
-      <p className="mb-8 mt-4 text-lg">Your order number is in the email we sent you. It starts with SANGO.</p>
-      <FindOrder />
-    </div>
+    <>
+      <PageHead title="Find your order" plant={plant}>
+        Your order number is in the email we sent you. It starts with SANGO.
+      </PageHead>
+      <div className="page pt-10">
+        <div className="max-w-xl">
+          <FindOrder />
+        </div>
+      </div>
+    </>
   );
 }

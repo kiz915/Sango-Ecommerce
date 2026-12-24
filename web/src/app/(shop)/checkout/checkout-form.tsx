@@ -10,11 +10,42 @@ import { money, sizeLabel } from "@/lib/plants";
 import type { CartItem, Order } from "@/lib/types";
 
 const STATES = [
-  "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh",
-  "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
-  "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra",
-  "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
-  "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chandigarh",
+  "Chhattisgarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jammu and Kashmir",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Ladakh",
+  "Lakshadweep",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Puducherry",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
 ];
 const TRY_KEY = "sf-checkout";
 
@@ -82,7 +113,9 @@ export function CheckoutForm() {
       const first = [...form.elements].find((el) => (el as HTMLInputElement).name in result.errors) as HTMLElement | undefined;
       first?.focus();
     } catch {
-      setErrors({ form: "We could not reach the shop. Check your connection and try again. You have not been charged." });
+      setErrors({
+        form: "We could not reach the shop. Check your connection and try again. You have not been charged.",
+      });
     }
     setSending(false);
   }
@@ -133,8 +166,8 @@ export function CheckoutForm() {
         </div>
       </form>
 
-      <section aria-labelledby="summary" className="self-start bg-wall p-6 lg:sticky lg:top-6 lg:p-8">
-        <h2 id="summary" className="text-2xl">
+      <section aria-labelledby="summary" className="self-start bg-wall p-6 lg:sticky lg:top-[calc(var(--header)+1.5rem)] lg:p-8">
+        <h2 id="summary" className="plain text-2xl">
           Your order
         </h2>
         {failed && (
@@ -153,9 +186,7 @@ export function CheckoutForm() {
                       {sizeLabel(l.size)}, quantity {l.qty}
                     </p>
                     {l.available < l.qty && (
-                      <p className="text-oxide">
-                        {l.available === 0 ? "Sold out." : `Only ${l.available} left.`} Change the quantity to continue.
-                      </p>
+                      <p className="text-oxide">{l.available === 0 ? "Sold out." : `Only ${l.available} left.`} Change the quantity to continue.</p>
                     )}
                   </div>
                   <p className="tabular-nums">{money(l.price * l.qty)}</p>
@@ -212,18 +243,31 @@ async function placeOrder(body: object, fresh: boolean): Promise<{ order?: Order
   const res = await fetch("/api/checkout", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...body, idempotencyKey: keyFor(JSON.stringify(body), fresh) }),
+    body: JSON.stringify({
+      ...body,
+      idempotencyKey: keyFor(JSON.stringify(body), fresh),
+    }),
   });
   const data = await res.json().catch(() => ({}));
   if (res.ok) return { order: data, errors: {} };
   if (data.errors) return { errors: data.errors };
-  if (res.status === 429) return { errors: { form: "Too many tries. Wait a minute, then try again." } };
-  return { errors: { form: data.error ?? "Your order could not be placed. You have not been charged. Try again." } };
+  if (res.status === 429)
+    return {
+      errors: { form: "Too many tries. Wait a minute, then try again." },
+    };
+  return {
+    errors: {
+      form: data.error ?? "Your order could not be placed. You have not been charged. Try again.",
+    },
+  };
 }
 
 /** One key per exact order, so a double click or a retry can never create it twice. */
 function keyFor(body: string, fresh: boolean) {
-  const saved = JSON.parse(sessionStorage.getItem(TRY_KEY) ?? "{}") as { body?: string; key?: string };
+  const saved = JSON.parse(sessionStorage.getItem(TRY_KEY) ?? "{}") as {
+    body?: string;
+    key?: string;
+  };
   if (!fresh && saved.body === body && saved.key) return saved.key;
   const key = crypto.randomUUID();
   sessionStorage.setItem(TRY_KEY, JSON.stringify({ body, key }));

@@ -27,7 +27,11 @@ export function LineUp({ plants, heights }: { plants: Product[]; heights: number
     setSpace(cm);
     // On phones the row is wider than the screen: bring the tallest plant that fits into view
     const first = row.current?.querySelectorAll("li")[plants.findIndex((p) => heightOf(p)! <= cm)];
-    if (first) row.current?.scrollTo({ left: first.offsetLeft - 16, behavior: "smooth" });
+    if (first)
+      row.current?.scrollTo({
+        left: first.offsetLeft - 16,
+        behavior: "smooth",
+      });
   }
 
   return (
@@ -44,7 +48,7 @@ export function LineUp({ plants, heights }: { plants: Product[]; heights: number
             style={{ bottom: drawn(space) }}
           />
         </div>
-        <div aria-hidden className="absolute inset-x-0 bottom-0 h-28 bg-oxide" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 h-28 bg-wood" />
         <div ref={row} className="scroll-x relative">
           <ul className="mx-auto flex w-max min-w-full max-w-page justify-between gap-2 px-4 lg:flex-row-reverse lg:gap-0 lg:px-10">
             {plants.map((p, i) => (
@@ -61,7 +65,10 @@ export function LineUp({ plants, heights }: { plants: Product[]; heights: number
                         loading={i < 3 ? "eager" : "lazy"}
                         fetchPriority={i < 3 ? "high" : "auto"}
                         className="grow-in w-auto max-w-none origin-bottom transition-[scale] duration-300 group-hover:scale-[1.03]"
-                        style={{ height: drawn(heightOf(p)!), animationDelay: `${i * 70}ms` }}
+                        style={{
+                          height: drawn(heightOf(p)!),
+                          animationDelay: `${i * 70}ms`,
+                        }}
                       />
                     </ViewTransition>
                   </span>
@@ -78,7 +85,7 @@ export function LineUp({ plants, heights }: { plants: Product[]; heights: number
         </div>
       </div>
 
-      <div className="bg-oxide text-white">
+      <div className="bg-wood text-white">
         <div className="page grid items-center gap-x-8 gap-y-2 pb-5 sm:grid-cols-[auto_1fr_auto]">
           <label htmlFor="space" className="text-lg">
             Height of your space: <strong className="inline-block w-16 font-semibold tabular-nums">{space} cm</strong>
@@ -95,7 +102,10 @@ export function LineUp({ plants, heights }: { plants: Product[]; heights: number
             className="h-11 w-full cursor-pointer accent-white focus-visible:outline-white"
           />
           <Link
-            href={shopUrl({ max: space < max ? String(space) : undefined, sort: space < max ? "tallest" : undefined })}
+            href={shopUrl({
+              max: space < max ? String(space) : undefined,
+              sort: space < max ? "tallest" : undefined,
+            })}
             className="group inline-flex min-h-11 items-center gap-2 font-semibold tabular-nums underline-offset-4 hover:underline focus-visible:outline-white sm:w-52 sm:justify-end"
           >
             {space < max ? `See ${plural(fitting, "plant")} that fit` : `See all ${plural(fitting, "plant")}`}
