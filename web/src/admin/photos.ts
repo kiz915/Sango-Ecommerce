@@ -15,7 +15,7 @@ async function prepare(file: File): Promise<{ file: Blob; cutout: boolean }> {
   try {
     photo = await createImageBitmap(file);
   } catch {
-    throw new Error(`${file.name} cannot be opened. Save it as JPG, PNG or WebP and try again.`);
+    throw new Error("This photo cannot be opened. Save it as JPG, PNG or WebP and try again.");
   }
   const scale = Math.min(1, MAX_SIDE / Math.max(photo.width, photo.height));
   const canvas = document.createElement("canvas");
@@ -54,16 +54,20 @@ async function prepare(file: File): Promise<{ file: Blob; cutout: boolean }> {
   let blob = await encode("image/webp");
   // Safari cannot write WebP and gives a large PNG instead. PNG is needed only for see-through photos.
   if (blob?.type !== "image/webp" && !cutout) blob = await encode("image/jpeg");
-  if (!blob) throw new Error(`${file.name} could not be prepared. Try a smaller photo.`);
+  if (!blob) throw new Error("This photo could not be prepared. Try a smaller one.");
   return { file: blob, cutout };
 }
 
 export async function upload(original: File): Promise<Photo> {
-  const { file, cutout } = await prepare(original);
-  const form = new FormData();
-  form.append("file", file, "file");
-  const stored = await api<{ url: string; kind: Photo["kind"] }>("/media", "POST", form);
-  return { ...stored, cutout, alt: null };
+  try {
+    const { file, cutout } = await prepare(original);
+    const form = new FormData();
+    form.append("file", file, "file");
+    const stored = await api<{ url: string; kind: Photo["kind"] }>("/media", "POST", form);
+    return { ...stored, cutout, alt: null };
+  } catch (e) {
+    throw new Error(`${original.name}: ${(e as Error).message}`);
+  }
 }
 
 export const FILE_TYPES = "image/jpeg,image/png,image/webp,image/avif,video/mp4,video/webm";

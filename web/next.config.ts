@@ -7,6 +7,23 @@ const imageHosts = [process.env.IMAGE_HOSTS ?? "", process.env.SUPABASE_URL ? ne
   .join(",")
   .split(",").map((h) => h.trim()).filter(Boolean);
 
+// Next.js needs inline scripts on pages that are made in advance. Everything else is limited to this site,
+// the photo storage and Supabase, so a planted script could not send data anywhere else.
+const files = imageHosts.map((h) => `https://${h}`).join(" ");
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${files}`,
+  `media-src 'self' blob: ${files}`,
+  `connect-src 'self' ${process.env.SUPABASE_URL ?? ""}`,
+  "font-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+].join("; ");
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -21,8 +38,6 @@ const nextConfig: NextConfig = {
       },
     },
   },
-  // A 50 MB video from a phone can take a while to pass through
-  experimental: { proxyTimeout: 180_000 },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
@@ -62,6 +77,8 @@ const nextConfig: NextConfig = {
       {
         source: "/:path*",
         headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy },
+          { key: "Strict-Transport-Security", value: "max-age=31536000" },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

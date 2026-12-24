@@ -22,6 +22,9 @@ create index if not exists order_items_order_idx on public.order_items (order_id
 alter table public.enquiries add column if not exists is_resolved boolean default false;
 update public.enquiries set is_resolved = false where is_resolved is null;
 
+-- From now on a plant is sold out exactly when its stock is 0
+update public.products set stock = 0 where is_sold_out and stock > 0;
+
 create table if not exists public.reviews (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null references public.products(id) on delete cascade,

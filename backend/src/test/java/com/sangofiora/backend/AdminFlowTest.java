@@ -146,6 +146,7 @@ class AdminFlowTest {
         assertEquals(404, call("GET", "/api/products/" + slug, null, null).statusCode());
         assertEquals(400, call("PUT", "/api/admin/products/" + id, product("", 0, -1, 12, true), admin).statusCode());
         assertEquals(400, call("POST", "/api/admin/products", "nonsense", admin).statusCode());
+        assertEquals(400, call("POST", "/api/admin/products", product("Bad Height", 500, 1, null, true).replace("90cm", "tall"), admin).statusCode());
 
         ok(call("POST", "/api/admin/products/bulk", "{\"ids\":[\"" + id + "\"],\"active\":true,\"pricePercent\":10}", admin));
         assertEquals(495, ok(call("GET", "/api/products/" + slug, null, null)).path("price").asInt());
