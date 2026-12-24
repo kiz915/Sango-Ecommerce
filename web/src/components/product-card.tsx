@@ -1,0 +1,50 @@
+import Image from "next/image";
+import Link from "next/link";
+import { ViewTransition } from "react";
+import { money, sizeLabel, titleOf } from "@/lib/plants";
+import type { Product } from "@/lib/types";
+
+/** morph: the clicked photo grows into the product page. Off where the grid sits below another product. */
+export function ProductGrid({ products, morph = true }: { products: Product[]; morph?: boolean }) {
+  return (
+    <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
+      {products.map((p) => (
+        <li key={p.slug} className="rise-in">
+          <ProductCard product={p} morph={morph} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function ProductCard({ product: p, morph }: { product: Product; morph: boolean }) {
+  const photo = p.images[0];
+  return (
+    <Link href={`/products/${p.slug}`} className="group block">
+      <div className="relative aspect-4/5 overflow-hidden rounded-[3px] bg-wall">
+        {photo?.cutout && <div className="absolute inset-x-0 bottom-0 h-[14%] bg-wall-deep" />}
+        {photo && (
+          <ViewTransition name={morph ? `plant-${p.slug}` : undefined} share="morph" default="none">
+            <Image
+              src={photo.url}
+              alt={photo.alt ?? titleOf(p)}
+              fill
+              sizes="(min-width: 1024px) 20rem, (min-width: 768px) 33vw, 50vw"
+              className={
+                photo.cutout
+                  ? "origin-bottom object-contain object-bottom px-[8%] pb-[7%] pt-[8%] transition-transform duration-300 group-hover:scale-[1.04]"
+                  : "object-cover"
+              }
+            />
+          </ViewTransition>
+        )}
+        {p.stock === 0 && <span className="absolute left-3 top-3 rounded-[3px] bg-ink px-2 py-0.5 text-sm text-white">Sold out</span>}
+      </div>
+      <h3 className="mt-4 text-lg leading-snug group-hover:text-oxide">{titleOf(p)}</h3>
+      <p className="mt-1 flex justify-between gap-3">
+        <span className="text-muted">{sizeLabel(p.size)}</span>
+        <span className="font-semibold tabular-nums">{money(p.price)}</span>
+      </p>
+    </Link>
+  );
+}

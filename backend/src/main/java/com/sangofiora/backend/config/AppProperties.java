@@ -13,7 +13,8 @@ public class AppProperties {
     private Jwt jwt = new Jwt();
     private Cors cors = new Cors();
     private Upload upload = new Upload();
-    private Nvidia nvidia = new Nvidia();
+    private Razorpay razorpay = new Razorpay();
+    private Frontend frontend = new Frontend();
     private String googleSheetsWebhookUrl;
     private List<String> adminEmails = new ArrayList<>();
 
@@ -56,18 +57,26 @@ public class AppProperties {
         public void setMaxFileSize(long maxFileSize) { this.maxFileSize = maxFileSize; }
     }
 
-    public static class Nvidia {
-        private String apiKey = "";
-        private String model = "nvidia/nemotron-3.5-bolt-e4b";
-        private String apiUrl = "https://integrate.api.nvidia.com/v1/chat/completions";
-
-        public String getApiKey() { return apiKey; }
-        public void setApiKey(String apiKey) { this.apiKey = apiKey; }
-        public String getModel() { return model; }
-        public void setModel(String model) { this.model = model; }
-        public String getApiUrl() { return apiUrl; }
-        public void setApiUrl(String apiUrl) { this.apiUrl = apiUrl; }
+    @lombok.Getter
+    @lombok.Setter
+    public static class Razorpay {
+        private String keyId = "";
+        private String keySecret = "";
+        private String webhookSecret = "";
+        private String baseUrl = "https://api.razorpay.com";
     }
+
+    @lombok.Getter
+    @lombok.Setter
+    public static class Frontend {
+        private String url = "";
+    }
+
+    public Razorpay getRazorpay() { return razorpay; }
+    public void setRazorpay(Razorpay razorpay) { this.razorpay = razorpay; }
+
+    public Frontend getFrontend() { return frontend; }
+    public void setFrontend(Frontend frontend) { this.frontend = frontend; }
 
     public List<String> adminEmails() {
         return adminEmails != null ? adminEmails : List.of();
@@ -88,6 +97,4 @@ public class AppProperties {
     public List<String> getAdminEmails() { return adminEmails; }
     public void setAdminEmails(List<String> adminEmails) { this.adminEmails = adminEmails; }
 
-    public Nvidia getNvidia() { return nvidia; }
-    public void setNvidia(Nvidia nvidia) { this.nvidia = nvidia; }
 }

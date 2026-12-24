@@ -7,6 +7,8 @@ module.exports = function(eleventyConfig) {
   eleventyConfig.addPassthroughCopy({ 'public/plants': 'plants' });
   eleventyConfig.addPassthroughCopy('admin');
   eleventyConfig.ignores.add('backend/**');
+  eleventyConfig.ignores.add('web/**');
+  eleventyConfig.ignores.add('IMPLEMENTATION_PLAN.md');
   eleventyConfig.ignores.add('node_modules/**');
   eleventyConfig.ignores.add('.gemini/**');
   eleventyConfig.ignores.add('_site/**');

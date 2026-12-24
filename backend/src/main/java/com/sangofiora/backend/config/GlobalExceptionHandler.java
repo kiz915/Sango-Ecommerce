@@ -28,6 +28,19 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", ex.getMessage()));
     }
 
+    @ExceptionHandler(com.sangofiora.backend.service.PaymentGatewayException.class)
+    public ResponseEntity<Map<String, String>> handleGateway(RuntimeException ex) {
+        log.error("Payment gateway: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+                .body(Map.of("error", "The payment page could not be opened. You have not been charged. Please try again."));
+    }
+
+    @ExceptionHandler({java.util.NoSuchElementException.class,
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<Map<String, String>> handleMissing(Exception ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "Not found"));
+    }
+
     @ExceptionHandler(SecurityException.class)
     public ResponseEntity<Map<String, String>> handleSecurity(SecurityException ex) {
         log.warn("Security violation: {}", ex.getMessage());

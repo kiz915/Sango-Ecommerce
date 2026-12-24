@@ -97,8 +97,6 @@ public class ProductService {
             }
             product.setSlug(base);
         }
-        if (product.getRating() == null) product.setRating(java.math.BigDecimal.valueOf(4.8));
-        if (product.getReviews() == null) product.setReviews(12);
         if (product.getIsActive() == null) product.setIsActive(true);
         if (product.getIsSoldOut() == null) product.setIsSoldOut(false);
         if (product.getPotIncluded() == null) product.setPotIncluded(true);

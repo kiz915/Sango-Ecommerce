@@ -102,6 +102,18 @@ public class Order {
     @Column(name = "tracking_notes", columnDefinition = "TEXT")
     private String trackingNotes;
 
+    @Column(name = "payment_link_id")
+    private String paymentLinkId;
+
+    @Column(name = "payment_link_url", columnDefinition = "TEXT")
+    private String paymentLinkUrl;
+
+    @Column(name = "payment_expires_at")
+    private OffsetDateTime paymentExpiresAt;
+
+    @Column(name = "paid_at")
+    private OffsetDateTime paidAt;
+
     @Column(name = "idempotency_key", unique = true)
     private String idempotencyKey;
 

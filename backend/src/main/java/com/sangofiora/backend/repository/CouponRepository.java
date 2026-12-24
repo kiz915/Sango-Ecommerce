@@ -11,4 +11,8 @@ import java.util.UUID;
 public interface CouponRepository extends JpaRepository<Coupon, UUID> {
 
     Optional<Coupon> findByCodeIgnoreCaseAndIsActiveTrue(String code);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT c FROM Coupon c WHERE UPPER(c.code) = UPPER(:code)")
+    Optional<Coupon> findByCodeWithLock(@org.springframework.data.repository.query.Param("code") String code);
 }

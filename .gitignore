@@ -1,6 +1,7 @@
 # Node dependencies
 node_modules/
 backend/target/
+backend/uploads/
 
 # Eleventy build output
 _site/
@@ -56,5 +57,5 @@ model_capabilities.yaml
 components.json
 VERSION
 adapters/
-lib/
-components/
+/lib/
+/components/

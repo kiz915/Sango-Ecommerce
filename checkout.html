@@ -140,15 +140,6 @@ description: Secure checkout for premium handcrafted artificial plants & trees. 
               </div>
               <span class="material-symbols-outlined text-deep-forest">lock</span>
             </label>
-
-            <label class="flex items-start gap-4 p-4 rounded-2xl border border-gray-200 hover:border-deep-forest cursor-pointer transition-all">
-              <input type="radio" name="co-payment" value="COD" class="mt-1 w-4 h-4 text-deep-forest">
-              <div class="flex-1">
-                <span class="font-bold text-sm text-gray-900 block">Cash on delivery</span>
-                <span class="text-xs text-gray-500 block mt-0.5">Pay in cash or by UPI when your order arrives at your doorstep.</span>
-              </div>
-              <span class="material-symbols-outlined text-gray-500">payments</span>
-            </label>
           </div>
 
           <div class="pt-4 flex items-center justify-between">
@@ -466,18 +457,13 @@ document.addEventListener('DOMContentLoaded', function () {
   // Submit Order via CheckoutEngine & API
   if (submitBtn) {
     submitBtn.addEventListener('click', function () {
-      var selected = document.querySelector('input[name="co-payment"]:checked');
-      var method = selected ? selected.value : 'COD';
+      var method = 'ONLINE';
       submitBtn.disabled = true;
       submitBtn.innerHTML = 'Placing your order…';
 
       window.CheckoutEngine.createOrderAsync(customerData, { method: method })
         .then(function (order) {
-          if (method !== 'COD') {
-            location.href = '/payment/?orderId=' + encodeURIComponent(order.orderId) + '&method=' + encodeURIComponent(method.toLowerCase());
-          } else {
-            location.href = '/order-success/?orderId=' + encodeURIComponent(order.orderId);
-          }
+          location.href = '/payment/?orderId=' + encodeURIComponent(order.orderId) + '&method=' + encodeURIComponent(method.toLowerCase());
         })
         .catch(function (err) {
           submitBtn.disabled = false;

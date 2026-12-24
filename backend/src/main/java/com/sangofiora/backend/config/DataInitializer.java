@@ -4,6 +4,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sangofiora.backend.model.Coupon;
 import com.sangofiora.backend.model.Product;
+import com.sangofiora.backend.model.ProductImage;
+import com.sangofiora.backend.model.ShopSettings;
+import com.sangofiora.backend.repository.ProductImageRepository;
+import com.sangofiora.backend.repository.ShopSettingsRepository;
 import com.sangofiora.backend.repository.CouponRepository;
 import com.sangofiora.backend.repository.ProductRepository;
 import lombok.RequiredArgsConstructor;
@@ -15,6 +19,8 @@ import org.springframework.stereotype.Component;
 
 import org.springframework.beans.factory.annotation.Value;
 import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -26,11 +32,16 @@ public class DataInitializer implements CommandLineRunner {
 
     private final ProductRepository productRepository;
     private final CouponRepository couponRepository;
+    private final ProductImageRepository imageRepository;
+    private final ShopSettingsRepository shopSettings;
     private final ResourceLoader resourceLoader;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Value("${spring.datasource.url:}")
     private String datasourceUrl;
+
+    @Value("${app.upload.dir}")
+    private String uploadDir;
 
     @Override
     public void run(String... args) {
@@ -38,6 +49,38 @@ public class DataInitializer implements CommandLineRunner {
         if (!datasourceUrl.startsWith("jdbc:h2:")) return;
         seedProductsIfEmpty();
         seedCouponsIfEmpty();
+        seedShop();
+        seedPhotos();
+    }
+
+    private void seedShop() {
+        ShopSettings shop = shopSettings.current();
+        shop.setName("Sango Fiora");
+        shop.setPhone("+91 90000 00000");
+        shop.setEmail("shop@example.com");
+        shop.setAddress("Demo address, Salem, Tamil Nadu");
+        shopSettings.save(shop);
+    }
+
+    /** Uses photos found in the upload folder: photo-slug.webp is the cut-out, photo-slug-2.webp the second photo. */
+    private void seedPhotos() {
+        if (imageRepository.count() > 0) return;
+        for (Product p : productRepository.findAll()) {
+            addPhoto(p, "", 0);
+            addPhoto(p, "-2", 1);
+        }
+    }
+
+    private void addPhoto(Product p, String suffix, int position) {
+        String file = "photo-" + p.getSlug() + suffix + ".webp";
+        if (!Files.exists(Path.of(uploadDir, file))) return;
+        String url = "/uploads/plants/" + file;
+        imageRepository.save(ProductImage.builder().productId(p.getId()).url(url).altText(p.getName())
+                .position(position).cutout(position == 0).build());
+        if (position == 0) {
+            p.setImage(url);
+            productRepository.save(p);
+        }
     }
 
     private void seedProductsIfEmpty() {
@@ -86,7 +129,7 @@ public class DataInitializer implements CommandLineRunner {
                                 .rating(BigDecimal.valueOf(node.path("rating").asDouble(4.5)))
                                 .reviews(node.path("reviews").asInt(0))
                                 .image(node.path("image").asText(""))
-                                .description(node.path("description").asText(""))
+                                .description("") // the old texts describe living plants
                                 .stock(stock)
                                 .isActive(true)
                                 .isSoldOut(false)

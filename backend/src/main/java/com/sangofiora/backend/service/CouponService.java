@@ -47,7 +47,7 @@ public class CouponService {
         // Dynamic First-Time Buyer Promo Code Rule (configured per coupon in database)
         if (Boolean.TRUE.equals(coupon.getFirstTimeOnly())) {
             if (email != null && !email.trim().isEmpty()) {
-                long orderCount = orderRepository.countByCustomerEmailIgnoreCase(email.trim());
+                long orderCount = orderRepository.countByCustomerEmailIgnoreCaseAndStatusNot(email.trim(), "Cancelled");
                 if (orderCount > 0) {
                     return CouponValidationResponse.builder()
                             .valid(false)

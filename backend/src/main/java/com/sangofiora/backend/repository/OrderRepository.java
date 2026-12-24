@@ -27,7 +27,14 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     List<Order> findByCustomerEmailIgnoreCaseOrderByCreatedAtDesc(String customerEmail);
 
-    long countByCustomerEmailIgnoreCase(String customerEmail);
+    long countByCustomerEmailIgnoreCaseAndStatusNot(String customerEmail, String status);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT o FROM Order o WHERE o.orderId = :orderId")
+    Optional<Order> findByOrderIdWithLock(@Param("orderId") String orderId);
+
+    @Query("SELECT o.id FROM Order o WHERE o.status = 'Pending Payment' AND o.paidAt IS NULL AND o.paymentExpiresAt < :before")
+    List<UUID> findUnpaidExpiredBefore(@Param("before") java.time.OffsetDateTime before);
 
     List<Order> findAllByOrderByCreatedAtDesc();
 }

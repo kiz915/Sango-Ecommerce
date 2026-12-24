@@ -1,0 +1,144 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { BuyBox } from "@/components/buy-box";
+import { Gallery } from "@/components/gallery";
+import { ProductGrid } from "@/components/product-card";
+import { ScaleFigure } from "@/components/scale-figure";
+import { getProduct, getProducts, getShop } from "@/lib/api";
+import { heightOf, money, plural, related, shopUrl, sizeLabel, titleOf } from "@/lib/plants";
+import type { Product } from "@/lib/types";
+
+// Pages are finished before they are sent, so a missing product is a real 404
+export const ensureStatic = "navigation";
+
+export async function generateStaticParams() {
+  return (await getProducts()).map(({ slug }) => ({ slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
+  const p = await getProduct((await params).slug);
+  if (!p) return {};
+  return {
+    title: `${titleOf(p)}, ${sizeLabel(p.size)}, artificial`,
+    description: p.description || `Artificial ${titleOf(p)}, ${sizeLabel(p.size)} tall. ${money(p.price)}.`,
+    alternates: { canonical: `/products/${p.slug}` },
+    openGraph: { images: p.images.map((i) => i.url) },
+  };
+}
+
+export default async function ProductPage({ params }: PageProps<"/products/[slug]">) {
+  const { slug } = await params;
+  const [products, shop] = await Promise.all([getProducts(), getShop()]);
+  const p = products.find((x) => x.slug === slug);
+  if (!p) notFound();
+
+  const sizes = products
+    .filter((x) => x.name === p.name)
+    .sort((a, b) => (heightOf(a) ?? 0) - (heightOf(b) ?? 0));
+  const more = related(products, p, 4);
+  const height = heightOf(p);
+  const cutout = p.images.find((i) => i.cutout);
+  const facts = [
+    ["Height", sizeLabel(p.size)],
+    ["Type", p.category],
+    ["Material", "Artificial. No water or sunlight needed"],
+    ["Pot", p.potIncluded ? "Included" : "Not included"],
+  ];
+
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(p) }} />
+      <div className="page pt-4">
+        <nav aria-label="Breadcrumb" className="mb-4 text-muted">
+          <Link href="/shop" className="inline-block py-2 hover:text-oxide">
+            All plants
+          </Link>
+          <span aria-hidden> / </span>
+          <Link href={shopUrl({ category: p.category })} className="inline-block py-2 hover:text-oxide">
+            {p.category}
+          </Link>
+        </nav>
+
+        <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[1.25fr_1fr]">
+          <Gallery photos={p.images} name={titleOf(p)} slug={p.slug} />
+          <div className="lg:pt-6">
+            <h1 className="text-[clamp(2.25rem,4vw,3.5rem)]">{titleOf(p)}</h1>
+            <p className="mt-5 text-3xl font-semibold tabular-nums">{money(p.price)}</p>
+            {shop.gstPercent > 0 && <p className="text-muted">Including GST</p>}
+
+            {sizes.length > 1 && (
+              <div className="mt-7">
+                <h2 className="text-base">Choose a size</h2>
+                <ul className="mt-3 flex flex-wrap gap-2">
+                  {sizes.map((s) => (
+                    <li key={s.slug}>
+                      <Link
+                        href={`/products/${s.slug}`}
+                        aria-current={s.slug === p.slug ? "page" : undefined}
+                        className="block rounded-[3px] border border-line px-4 py-2 leading-snug hover:border-oxide aria-[current=page]:border-oxide aria-[current=page]:bg-wall"
+                      >
+                        <span className="block font-semibold">
+                          {sizeLabel(s.size)}
+                          {s.variant ? `, ${s.variant}` : ""}
+                        </span>
+                        <span className="text-muted">{s.stock > 0 ? money(s.price) : "Sold out"}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <BuyBox slug={p.slug} name={titleOf(p)} stock={p.stock} />
+
+            <p className="mt-5 text-muted">
+              {p.price >= shop.freeDeliveryAbove
+                ? "Free delivery"
+                : `Delivery ${money(shop.deliveryFee)}, free from ${money(shop.freeDeliveryAbove)}`}
+              . Arrives about {plural(shop.deliveryDays, "day")} after payment.
+            </p>
+
+            {p.description && <p className="mt-7 max-w-[60ch]">{p.description}</p>}
+
+            <dl className="mt-7 border-t border-line">
+              {facts.map(([term, value]) => (
+                <div key={term} className="flex gap-6 border-b border-line py-3">
+                  <dt className="w-24 shrink-0 text-muted">{term}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </div>
+      </div>
+
+      {cutout && height && <ScaleFigure photo={cutout.url} name={titleOf(p)} height={height} />}
+
+      {more.length > 0 && (
+        <section className="page pt-20">
+          <h2 className="mb-8 text-4xl">Close to this height</h2>
+          <ProductGrid products={more} morph={false} />
+        </section>
+      )}
+    </>
+  );
+}
+
+function jsonLd(p: Product) {
+  return JSON.stringify({
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: `${titleOf(p)} ${sizeLabel(p.size)}`,
+    sku: p.slug,
+    image: p.images.map((i) => i.url),
+    category: p.category,
+    offers: {
+      "@type": "Offer",
+      price: p.price,
+      priceCurrency: "INR",
+      availability: `https://schema.org/${p.stock > 0 ? "InStock" : "OutOfStock"}`,
+      url: `${process.env.SITE_URL}/products/${p.slug}`,
+    },
+  }).replace(/</g, "\\u003c");
+}

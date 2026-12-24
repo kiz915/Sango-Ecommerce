@@ -51,6 +51,7 @@ public class SecurityConfig {
                     "/api/health",
                     "/api/products/**",
                     "/api/categories/**",
+                    "/api/shop",
                     "/api/contact",
                     "/api/coupons/validate",
                     "/uploads/**",
@@ -67,10 +68,10 @@ public class SecurityConfig {
                 // Public Cart validation (allows guests & logged in users to validate price/stock)
                 auth.requestMatchers(HttpMethod.POST, "/api/cart/validate").permitAll();
 
-                // Public AI Storefront Chatbot (authenticates optional JWT for order context)
-                auth.requestMatchers("/api/chat", "/api/chat/**").permitAll();
+                // Guest checkout. Orders are read by random UUID; the webhook is checked by its signature.
+                auth.requestMatchers(HttpMethod.POST, "/api/checkout", "/api/checkout/quote", "/api/webhooks/razorpay").permitAll();
+                auth.requestMatchers(HttpMethod.GET, "/api/orders/{id}").permitAll();
 
-                // Orders, payments and admin live in Supabase; those routes no longer exist here.
                 auth.requestMatchers("/api/cart/**").authenticated();
 
                 // H2 Console (Development/Test only)

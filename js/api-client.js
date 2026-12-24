@@ -200,7 +200,7 @@
       var payload = {
         customerName: o.customerName, customerPhone: o.customerPhone, customerEmail: o.customerEmail,
         shippingAddress: o.shippingAddress, landmark: o.landmark, pincode: o.pincode, city: o.city, state: o.state, gstin: o.gstin,
-        paymentMethod: (o.paymentMethod || 'COD').toUpperCase() === 'COD' ? 'COD' : 'ONLINE',
+        paymentMethod: 'ONLINE',
         couponCode: o.couponCode,
         items: (o.items || []).map(function (i) { return { productSlug: i.productSlug, qty: i.qty }; })
       };
@@ -261,7 +261,6 @@
     createPaymentIntent: function (d) { return callPayments({ action: 'create', orderId: d.orderId }); },
     verifyPayment: function (d) { return callPayments({ action: 'verify', orderId: d.orderId, razorpay_order_id: d.razorpay_order_id, razorpay_payment_id: d.razorpay_payment_id, razorpay_signature: d.razorpay_signature }); },
     failPayment: function (d) { return callPayments({ action: 'fail', orderId: d.orderId, reason: d.reason }); },
-    confirmCod: function (orderId) { return this.getOrderById(orderId).then(function (o) { return { paymentId: 'COD-' + o.orderId, orderId: o.orderId }; }); },
 
     // ─── Cart sync (Spring Boot Backend + Supabase synchronization) ───
     syncCart: function (d) {

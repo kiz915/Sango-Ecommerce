@@ -55,7 +55,7 @@
         return Promise.reject(new Error('Please sign in to place your order.'));
       }
 
-      var method = (paymentData && paymentData.method === 'COD') ? 'COD' : 'ONLINE';
+      var method = 'ONLINE';
       return window.SangoAPI.createOrder({
         customerName: customerData.name,
         customerPhone: customerData.phone,
@@ -76,23 +76,22 @@
           createdAt: now.toISOString(),
           dateString: now.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }),
           estDeliveryDate: new Date(now.getTime() + 4 * 864e5).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }),
-          status: res.status || (method === 'COD' ? 'Order Placed' : 'Pending Payment'),
-          statusStep: method === 'COD' ? 1 : 0,
+          status: res.status || 'Pending Payment',
+          statusStep: 0,
           items: JSON.parse(JSON.stringify(items)),
           customer: {
             name: customerData.name, phone: customerData.phone, email: customerData.email,
             address: customerData.address, landmark: customerData.landmark || '',
             pincode: customerData.pincode, city: customerData.city, state: customerData.state, gstin: customerData.gstin || ''
           },
-          payment: { method: method, status: method === 'COD' ? 'Pending (COD)' : 'Pending' },
+          payment: { method: method, status: 'Pending' },
           netTotal: res.netTotal,
           totals: {
             subtotal: res.subtotal, couponCode: res.couponCode, couponDiscount: res.couponDiscount,
             volumeDiscount: res.volumeDiscount, deliveryFee: res.deliveryFee, gstAmount: res.gstAmount, netTotal: res.netTotal
           }
         };
-        // COD is complete at this point. Online orders keep the cart until the payment is verified.
-        if (method === 'COD' && window.CartEngine) window.CartEngine.clearCart();
+        // The cart is kept until the payment is verified.
         if (window.AppEvent) window.AppEvent.emit('order:created', order);
         return order;
       });

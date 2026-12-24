@@ -27,9 +27,10 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     // Route-specific limits (requests per minute per IP)
     private static final int LIMIT_AUTH_ADMIN = 15;
-    private static final int LIMIT_CHAT = 20;
     private static final int LIMIT_CONTACT = 5;
     private static final int LIMIT_UPLOADS = 10;
+    private static final int LIMIT_CHECKOUT = 10;
+    private static final int LIMIT_CATALOG = 1200; // the web server reads products for every visitor
     private static final int LIMIT_GENERAL = 120;
 
     private final Map<String, ConcurrentLinkedDeque<Long>> requestLog = new ConcurrentHashMap<>();
@@ -85,17 +86,20 @@ public class RateLimitingFilter extends OncePerRequestFilter {
 
     private int resolveLimit(String path, String method) {
         if (path.startsWith("/api/admin")) return LIMIT_AUTH_ADMIN;
-        if (path.startsWith("/api/chat") && "POST".equalsIgnoreCase(method)) return LIMIT_CHAT;
         if (path.startsWith("/api/contact")) return LIMIT_CONTACT;
         if (path.contains("upload-image")) return LIMIT_UPLOADS;
+        if (path.equals("/api/checkout")) return LIMIT_CHECKOUT;
+        if (path.startsWith("/api/products") || path.equals("/api/shop") || path.startsWith("/api/webhooks")) return LIMIT_CATALOG;
         return LIMIT_GENERAL;
     }
 
     private String pathCategory(String path, String method) {
         if (path.startsWith("/api/admin")) return "admin";
-        if (path.startsWith("/api/chat") && "POST".equalsIgnoreCase(method)) return "chat";
         if (path.startsWith("/api/contact")) return "contact";
         if (path.contains("upload-image")) return "uploads";
+        if (path.equals("/api/checkout")) return "checkout";
+        if (path.startsWith("/api/webhooks")) return "webhooks";
+        if (path.startsWith("/api/products") || path.equals("/api/shop")) return "catalog";
         return "general";
     }
 
