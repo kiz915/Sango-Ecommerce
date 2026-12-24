@@ -17,7 +17,7 @@ export function Rooms({ products }: { products: Product[] }) {
           <li key={category}>
             <Link
               href={shopUrl({ category })}
-              className="room sunlit glint group block h-[22rem] focus-visible:-outline-offset-4 lg:h-[min(76svh,42rem)]"
+              className="room sunlit group block h-[22rem] focus-visible:-outline-offset-4 lg:h-[min(76svh,42rem)]"
               style={painted(wall)}
             >
               <Sun />

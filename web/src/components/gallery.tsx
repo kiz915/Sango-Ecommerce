@@ -6,12 +6,11 @@ import { useRef, useState, ViewTransition } from "react";
 import type { Photo } from "@/lib/types";
 import { useWall } from "@/lib/wall";
 import { MIST, painted } from "@/lib/walls";
-import { Sun } from "./room";
+import { Cast, Sun } from "./room";
 import { Swatches } from "./swatches";
 
 const SIZES = "(min-width: 1024px) 45rem, 100vw";
-// The pot stands 2.5rem up, on the floor. Its shadow turns around that point.
-const STANDS = "origin-[50%_calc(100%-2.5rem)] object-contain object-bottom px-6 pb-10 pt-8";
+const STANDS = "object-contain object-bottom px-6 pb-10 pt-8";
 
 export function Gallery({ photos, name, slug }: { photos: Photo[]; name: string; slug: string }) {
   const [index, setIndex] = useState(0);
@@ -45,7 +44,7 @@ export function Gallery({ photos, name, slug }: { photos: Photo[]; name: string;
         >
           {photo.cutout && <Sun />}
           <span className={photo.cutout ? "standing inset-x-0 bottom-0 h-full" : undefined}>
-            {photo.cutout && <Image src={photo.url} alt="" fill loading="eager" sizes={SIZES} className={`cast ${STANDS}`} />}
+            {photo.cutout && <Cast photo={photo.url} className={`absolute inset-0 size-full ${STANDS}`} />}
             <ViewTransition name={`plant-${slug}`} share="morph" default="none">
               <Image
                 key={photo.url}

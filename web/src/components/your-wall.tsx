@@ -7,10 +7,13 @@ import { heightOf, money, sizeLabel, titleOf } from "@/lib/plants";
 import type { Product } from "@/lib/types";
 import { useWall } from "@/lib/wall";
 import { painted, TERRACOTTA } from "@/lib/walls";
+import sofa from "../../public/sofa.webp";
 import { Standing, Sun } from "./room";
 import { Swatches } from "./swatches";
 
 const SOFA_CM = 85;
+/** How much of the picture's height the sofa fills. The rest is its shadow and a little air. */
+const SOFA_SHARE = 0.909;
 
 /** Try a plant against your own wall colour, beside a sofa drawn to the same scale. */
 export function YourWall({ plants }: { plants: Product[] }) {
@@ -29,7 +32,13 @@ export function YourWall({ plants }: { plants: Product[] }) {
             See it on your wall.
           </h2>
         </div>
-        <Sofa height={tall(SOFA_CM)} />
+        <Image
+          src={sofa}
+          alt=""
+          sizes="(min-width: 1024px) 45rem, 30rem"
+          className="absolute bottom-[6.5%] left-[-13rem] w-auto max-w-none sm:left-[-1%]"
+          style={{ height: tall(SOFA_CM / SOFA_SHARE) }}
+        />
         <Standing
           key={plant.slug}
           photo={plant.images[0].url}
@@ -73,41 +82,5 @@ export function YourWall({ plants }: { plants: Product[] }) {
         </div>
       </div>
     </section>
-  );
-}
-
-function Sofa({ height }: { height: string }) {
-  return (
-    <svg viewBox="0 0 210 92" aria-hidden className="absolute bottom-[8%] left-[-9rem] w-auto max-w-none sm:left-[4%]" style={{ height }}>
-      <defs>
-        <linearGradient id="linen" x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#f3ece0" />
-          <stop offset="1" stopColor="#d9cebb" />
-        </linearGradient>
-        <linearGradient id="seat" x1="0" y1="0" x2="0" y2="1">
-          <stop stopColor="#fbf6ec" />
-          <stop offset="1" stopColor="#e2d8c6" />
-        </linearGradient>
-        <radialGradient id="under">
-          <stop stopColor="#000" stopOpacity="0.4" />
-          <stop offset="1" stopColor="#000" stopOpacity="0" />
-        </radialGradient>
-      </defs>
-      <ellipse cx="105" cy="86" rx="104" ry="6" fill="url(#under)" />
-      <path d="M26 74v11M184 74v11M34 74v9M176 74v9" stroke="#4a3626" strokeWidth="3.4" strokeLinecap="round" />
-      <path d="M20 58V16Q20 5 31 5h71q3 0 3 3v50zM190 58V16q0-11-11-11h-71q-3 0-3 3v50z" fill="url(#linen)" />
-      <path d="M105 9v46" stroke="#b9ab94" strokeWidth="0.8" />
-      <rect x="26" y="41" width="78.5" height="20" rx="6" fill="url(#seat)" />
-      <rect x="105.5" y="41" width="78.5" height="20" rx="6" fill="url(#seat)" />
-      <path d="M22 58h166v15q0 4-4 4H26q-4 0-4-4z" fill="#d3c7b2" />
-      <path
-        d="M4 38q0-9 10-9t12 9v36q0 4-4 4H8q-4 0-4-4zM206 38q0-9-10-9t-12 9v36q0 4 4 4h14q4 0 4-4z"
-        fill="url(#linen)"
-        stroke="#c4b79f"
-        strokeWidth="0.6"
-      />
-      <path d="M35 21q15-4 30 0 3 13 0 26-15 3-30 0-3-13 0-26z" fill="#2b6140" transform="rotate(-7 50 34)" />
-      <path d="M152 24q13-3 26 0 3 11 0 22-13 3-26 0-3-11 0-22z" fill="#e4c98d" transform="rotate(8 165 35)" />
-    </svg>
   );
 }

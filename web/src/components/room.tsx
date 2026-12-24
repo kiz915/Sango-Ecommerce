@@ -1,14 +1,18 @@
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import type { Product } from "@/lib/types";
 
 /** Window light on the wall. */
 export function Sun() {
+  return <span aria-hidden className="sun" />;
+}
+
+/** The shadow of a cut-out photo. */
+export function Cast({ photo, className = "" }: { photo: string; className?: string }) {
+  const { src } = getImageProps({ src: photo, alt: "", width: 32, height: 58 }).props;
   return (
-    <span aria-hidden className="sun">
-      <i />
-      <i />
-      <i />
-      <i />
+    <span aria-hidden className="cast">
+      {/* eslint-disable-next-line @next/next/no-img-element -- always the smallest size, on every screen */}
+      <img src={src} alt="" width={500} height={900} className={className} />
     </span>
   );
 }
@@ -38,7 +42,7 @@ export function Standing({
   } as const;
   return (
     <span className={`standing ${className}`} style={style}>
-      <Image {...image} alt="" className="cast" />
+      <Cast photo={photo} />
       <Image {...image} alt={alt} className="relative" fetchPriority={now ? "high" : "auto"} />
     </span>
   );

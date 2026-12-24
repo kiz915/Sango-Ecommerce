@@ -25,7 +25,7 @@ function ProductCard({ product: p, morph, now }: { product: Product; morph: bool
   const photo = p.images.find((i) => i.kind === "IMAGE");
   return (
     <Link href={`/products/${p.slug}`} className="group block">
-      <div className="glint relative aspect-4/5 overflow-hidden rounded-[3px] bg-wall">
+      <div className="relative aspect-4/5 overflow-hidden rounded-[3px] bg-wall">
         {photo?.cutout && <div className="absolute inset-x-0 bottom-0 h-[14%] bg-wood/35" />}
         {photo && (
           <ViewTransition name={morph ? `plant-${p.slug}` : undefined} share="morph" default="none">

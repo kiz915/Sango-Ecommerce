@@ -42,7 +42,8 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    // AVIF is a little smaller but takes seconds to make, and the first visitor waits for it
+    formats: ["image/webp"],
     remotePatterns: [
       new URL("/uploads/**", api),
       ...imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),

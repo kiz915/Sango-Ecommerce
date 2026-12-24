@@ -11,10 +11,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Iterator;
+import java.util.ArrayDeque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedDeque;
 import java.util.concurrent.atomic.AtomicLong;
 
 @Component
@@ -33,7 +32,7 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private static final int LIMIT_CATALOG = 1200; // the web server reads products for every visitor
     private static final int LIMIT_GENERAL = 120;
 
-    private final Map<String, ConcurrentLinkedDeque<Long>> requestLog = new ConcurrentHashMap<>();
+    private final Map<String, ArrayDeque<Long>> requestLog = new ConcurrentHashMap<>();
     private final AtomicLong lastCleanupTime = new AtomicLong(System.currentTimeMillis());
 
     @Override
@@ -61,16 +60,20 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         long now = System.currentTimeMillis();
         maybeCleanup(now);
 
-        ConcurrentLinkedDeque<Long> timestamps = requestLog.computeIfAbsent(bucketKey, k -> new ConcurrentLinkedDeque<>());
+        // The map runs this for one request per client at a time, so requests that arrive together cannot disturb each other
+        boolean[] allowed = {false};
+        requestLog.compute(bucketKey, (k, known) -> {
+            ArrayDeque<Long> timestamps = known == null ? new ArrayDeque<>() : known;
+            dropExpired(timestamps, now);
+            if (timestamps.size() < maxAllowed) {
+                timestamps.addLast(now);
+                allowed[0] = true;
+            }
+            return timestamps;
+        });
 
-        // Evict expired timestamps from the client's deque
-        while (!timestamps.isEmpty() && now - timestamps.peekFirst() > WINDOW_MS) {
-            timestamps.pollFirst();
-        }
-
-        if (timestamps.size() >= maxAllowed) {
-            log.warn("[RateLimit] Rate limit exceeded for IP: {} on endpoint: {} (Count: {} / Limit: {})",
-                    clientIp, path, timestamps.size(), maxAllowed);
+        if (!allowed[0]) {
+            log.warn("[RateLimit] Rate limit exceeded for IP: {} on endpoint: {} (Limit: {})", clientIp, path, maxAllowed);
             response.setStatus(429);
             response.setContentType("application/json");
             response.setHeader("Retry-After", "60");
@@ -78,8 +81,13 @@ public class RateLimitingFilter extends OncePerRequestFilter {
             return;
         }
 
-        timestamps.addLast(now);
         filterChain.doFilter(request, response);
+    }
+
+    private static void dropExpired(ArrayDeque<Long> timestamps, long now) {
+        while (!timestamps.isEmpty() && now - timestamps.peekFirst() > WINDOW_MS) {
+            timestamps.pollFirst();
+        }
     }
 
     private static int resolveLimit(String category) {
@@ -116,16 +124,11 @@ public class RateLimitingFilter extends OncePerRequestFilter {
         // Run sweep every 5 minutes if map exceeds safety threshold
         if (now - lastCleanupTime.get() > 300_000L || requestLog.size() > MAX_ENTRIES) {
             lastCleanupTime.set(now);
-            Iterator<Map.Entry<String, ConcurrentLinkedDeque<Long>>> iterator = requestLog.entrySet().iterator();
-            while (iterator.hasNext()) {
-                Map.Entry<String, ConcurrentLinkedDeque<Long>> entry = iterator.next();
-                ConcurrentLinkedDeque<Long> dq = entry.getValue();
-                while (!dq.isEmpty() && now - dq.peekFirst() > WINDOW_MS) {
-                    dq.pollFirst();
-                }
-                if (dq.isEmpty()) {
-                    iterator.remove();
-                }
+            for (String key : requestLog.keySet()) {
+                requestLog.computeIfPresent(key, (k, timestamps) -> {
+                    dropExpired(timestamps, now);
+                    return timestamps.isEmpty() ? null : timestamps;
+                });
             }
         }
     }

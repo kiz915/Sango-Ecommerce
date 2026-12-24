@@ -28,7 +28,9 @@
     color: var(--color-ink);
     --header: 4.75rem;
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
+    @media (min-width: 48rem) {
+      scroll-padding-top: var(--header);
+    }
   }
   body {
     font-size: 1.0625rem;
@@ -166,29 +168,23 @@
     background:
       linear-gradient(to top, transparent calc(var(--floor) - 3%), rgb(0 0 0 / 0.22) var(--floor), transparent 0),
       linear-gradient(to top, var(--color-wood) var(--floor), var(--wall, var(--color-mist)) 0);
-    transition: background-color 500ms;
   }
+  /* The soft panes are a small picture. Drawing them with blur or masks made scrolling slow. */
   .sun {
     position: absolute;
     top: -12%;
     left: 50%;
-    display: grid;
-    grid-template: 1fr 1fr / 1fr 1fr;
-    gap: 0.9rem;
     width: clamp(15rem, 44%, 36rem);
     height: 88%;
-    filter: blur(7px);
     opacity: var(--glow);
     transform: translateX(-75%) skewX(22deg);
     pointer-events: none;
-    & > i {
-      background: #fff6dc;
-    }
+    background: url("/sunlight.webp") center / 100% 100% no-repeat;
   }
   .standing {
     position: absolute;
     bottom: calc(var(--floor) * 0.4);
-    & > img {
+    & img {
       width: auto;
       max-width: none;
       height: 100%;
@@ -196,8 +192,11 @@
     & > .cast {
       position: absolute;
       inset: 0;
-      filter: brightness(0) blur(6px);
       opacity: 0.26;
+      /* A tiny copy of the photo, stretched, is already soft */
+      & > img {
+        filter: brightness(0);
+      }
       transform-origin: 50% 100%;
       transform: translateX(3%) skewX(-32deg);
     }
@@ -210,29 +209,6 @@
     animation: placed 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
     transform-origin: bottom;
   }
-  /* A band of light passes over a card under the pointer */
-  .glint::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(
-      110deg,
-      transparent 38%,
-      rgb(255 246 220 / 0.5) 44% 49%,
-      transparent 51%,
-      rgb(255 246 220 / 0.5) 53% 58%,
-      transparent 64%
-    );
-    translate: -100%;
-    pointer-events: none;
-  }
-  @media (hover: hover) {
-    .glint:hover::after {
-      translate: 100%;
-      transition: translate 1100ms ease-out;
-    }
-  }
-
   /* Home page: one day in a room */
   .day-stage {
     height: min(44rem, 88svh);
@@ -311,7 +287,7 @@
         animation-name: day-shadow;
       }
       & .day-morning {
-        animation-name: day-first;
+        animation-name: day-first, day-first-seen;
       }
       & .day-line {
         display: block;
@@ -323,18 +299,18 @@
         max-width: 8ch;
       }
       & .day-second {
-        animation-name: day-second;
+        animation-name: day-second, day-second-seen;
       }
       & .day-third {
         color: var(--color-cream);
-        animation-name: day-third;
+        animation-name: day-third, day-third-seen;
       }
       & .day-offer {
         display: block;
         position: absolute;
         bottom: calc(var(--floor) + 1.5rem);
         color: var(--color-cream);
-        animation-name: day-offer;
+        animation-name: day-offer, day-offer-seen;
         @media (min-width: 64rem) {
           right: clamp(1rem, 4vw, 2.5rem);
           text-align: right;
@@ -417,17 +393,26 @@
     opacity: 0.5;
   }
 }
+/* Being clickable changes on its own timeline, so the movement itself stays on the graphics chip */
 @keyframes day-first {
   0%,
   22% {
     transform: none;
     opacity: 1;
-    visibility: visible;
   }
   32%,
   100% {
     transform: translateY(-2.5rem);
     opacity: 0;
+  }
+}
+@keyframes day-first-seen {
+  0%,
+  22% {
+    visibility: visible;
+  }
+  32%,
+  100% {
     visibility: hidden;
   }
 }
@@ -436,18 +421,29 @@
   32% {
     transform: translateY(2.5rem);
     opacity: 0;
-    visibility: hidden;
   }
   42%,
   56% {
     transform: none;
     opacity: 1;
-    visibility: visible;
   }
   66%,
   100% {
     transform: translateY(-2.5rem);
     opacity: 0;
+  }
+}
+@keyframes day-second-seen {
+  0%,
+  32% {
+    visibility: hidden;
+  }
+  42%,
+  56% {
+    visibility: visible;
+  }
+  66%,
+  100% {
     visibility: hidden;
   }
 }
@@ -456,12 +452,20 @@
   68% {
     transform: translateY(2.5rem);
     opacity: 0;
-    visibility: hidden;
   }
   80%,
   100% {
     transform: none;
     opacity: 1;
+  }
+}
+@keyframes day-third-seen {
+  0%,
+  68% {
+    visibility: hidden;
+  }
+  80%,
+  100% {
     visibility: visible;
   }
 }
@@ -470,12 +474,20 @@
   78% {
     transform: translateY(1.5rem);
     opacity: 0;
-    visibility: hidden;
   }
   90%,
   100% {
     transform: none;
     opacity: 1;
+  }
+}
+@keyframes day-offer-seen {
+  0%,
+  78% {
+    visibility: hidden;
+  }
+  90%,
+  100% {
     visibility: visible;
   }
 }
@@ -531,6 +543,13 @@
       translate: 100%;
     }
   }
+}
+/* The clicked photo glides into place. Fading two copies over each other made it flash. */
+::view-transition-old(.morph) {
+  display: none;
+}
+::view-transition-new(.morph) {
+  animation: none;
 }
 ::view-transition-group(.morph) {
   animation-duration: 380ms;
