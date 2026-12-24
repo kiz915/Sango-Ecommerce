@@ -7,7 +7,9 @@ import com.sangofiora.backend.security.UserPrincipal;
 import com.sangofiora.backend.service.CheckoutService;
 import com.sangofiora.backend.service.OrderService;
 import com.sangofiora.backend.service.RazorpayClient;
+import com.sangofiora.backend.service.ReviewService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -15,6 +17,8 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.io.IOException;
+import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
@@ -27,6 +31,14 @@ public class CheckoutController {
     private final CheckoutService checkout;
     private final OrderService orders;
     private final RazorpayClient razorpay;
+    private final ReviewService reviews;
+
+    public record Find(@NotBlank(message = "Enter your order number") @Size(max = 30) String orderId,
+                       @NotNull @Pattern(regexp = "[6-9][0-9]{9}", message = "Enter the 10-digit mobile number") String phone) {}
+
+    public record NewReview(@NotBlank String slug, @NotNull(message = "Choose 1 to 5 stars") @Min(1) @Max(5) Integer rating,
+                            @Size(max = 2000, message = "Keep it under 2000 letters") String body) {}
+
     private final ObjectMapper json = new ObjectMapper();
 
     @PostMapping("/checkout/quote")
@@ -36,13 +48,24 @@ public class CheckoutController {
 
     @PostMapping("/checkout")
     public OrderView checkout(@Valid @RequestBody CheckoutRequest request, @AuthenticationPrincipal UserPrincipal user) {
-        return OrderView.of(checkout.checkout(request, user == null ? null : user.getId()));
+        return OrderView.of(checkout.checkout(request, user == null ? null : user.getId()), List.of());
     }
 
     /** The id is a random UUID, not the short order number, so other people's orders cannot be guessed. */
     @GetMapping("/orders/{id}")
     public OrderView order(@PathVariable UUID id) {
-        return OrderView.of(checkout.refresh(id));
+        return OrderView.of(checkout.refresh(id), reviews.reviewedSlugs(id));
+    }
+
+    /** For customers who lost their link. Both the order number and the phone must match. */
+    @PostMapping("/orders/find")
+    public Map<String, UUID> find(@Valid @RequestBody Find f) {
+        return Map.of("id", orders.find(f.orderId(), f.phone()));
+    }
+
+    @PostMapping("/orders/{id}/reviews")
+    public void review(@PathVariable UUID id, @Valid @RequestBody NewReview r) {
+        reviews.add(id, r.slug(), r.rating(), r.body());
     }
 
     @PostMapping("/webhooks/razorpay")

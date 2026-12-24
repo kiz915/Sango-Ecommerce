@@ -26,6 +26,11 @@ public class ProductImage {
     @Column(name = "alt_text")
     private String altText;
 
+    /** IMAGE or VIDEO. */
+    @Column(nullable = false, length = 10)
+    @Builder.Default
+    private String kind = "IMAGE";
+
     /** 0 is the main photo. */
     @Column(nullable = false)
     private Integer position;

@@ -23,10 +23,6 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Query("SELECT o FROM Order o WHERE o.id = :id")
     Optional<Order> findByIdWithLock(@Param("id") UUID id);
 
-    List<Order> findByUserIdOrderByCreatedAtDesc(UUID userId);
-
-    List<Order> findByCustomerEmailIgnoreCaseOrderByCreatedAtDesc(String customerEmail);
-
     long countByCustomerEmailIgnoreCaseAndStatusNot(String customerEmail, String status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -36,5 +32,17 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
     @Query("SELECT o.id FROM Order o WHERE o.status = 'Pending Payment' AND o.paidAt IS NULL AND o.paymentExpiresAt < :before")
     List<UUID> findUnpaidExpiredBefore(@Param("before") java.time.OffsetDateTime before);
 
-    List<Order> findAllByOrderByCreatedAtDesc();
+    @Query("SELECT o FROM Order o WHERE (:status = '' OR o.status = :status) AND (:q = '' "
+            + "OR LOWER(o.orderId) LIKE CONCAT('%', :q, '%') OR LOWER(o.customerName) LIKE CONCAT('%', :q, '%') "
+            + "OR o.customerPhone LIKE CONCAT('%', :q, '%') OR LOWER(o.customerEmail) LIKE CONCAT('%', :q, '%'))")
+    org.springframework.data.domain.Page<Order> search(@Param("status") String status, @Param("q") String q,
+                                                       org.springframework.data.domain.Pageable page);
+
+    List<Order> findByPaidAtAfter(java.time.OffsetDateTime after);
+
+    Optional<Order> findByOrderIdIgnoreCaseAndCustomerPhone(String orderId, String customerPhone);
+
+    long countByStatus(String status);
+
+    long countByPaymentStatusIn(java.util.Collection<String> paymentStatuses);
 }

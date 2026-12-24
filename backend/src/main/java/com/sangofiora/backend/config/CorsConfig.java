@@ -20,9 +20,7 @@ public class CorsConfig {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowCredentials(true);
 
-        List<String> allowedOrigins = appProperties.getCors() != null
-                ? appProperties.getCors().getAllowedOrigins()
-                : List.of("https://sango-storefront-production.up.railway.app");
+        List<String> allowedOrigins = appProperties.getCors().getAllowedOrigins();
 
         config.setAllowedOrigins(allowedOrigins);
         config.setAllowedHeaders(List.of(
@@ -32,10 +30,7 @@ public class CorsConfig {
                 "Accept",
                 "Origin",
                 "Access-Control-Request-Method",
-                "Access-Control-Request-Headers",
-                "Idempotency-Key",
-                "X-Webhook-Signature",
-                "Stripe-Signature"
+                "Access-Control-Request-Headers"
         ));
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         config.setMaxAge(3600L);

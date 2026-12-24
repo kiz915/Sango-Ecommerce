@@ -56,13 +56,13 @@ public class RazorpayClient {
         body.put("callback_url", siteUrl + "/order/" + order.getId());
         body.put("callback_method", "get");
 
-        JsonNode res = call("POST", "/v1/payment_links", body);
+        JsonNode res = call("POST", "/v1/payment_links", body, null);
         return new Link(res.path("id").asText(), res.path("short_url").asText());
     }
 
     /** The captured payment for this link, or null if it has not been paid. */
     public Payment findPayment(String linkId) {
-        JsonNode res = call("GET", "/v1/payment_links/" + linkId, null);
+        JsonNode res = call("GET", "/v1/payment_links/" + linkId, null, null);
         if (!"paid".equals(res.path("status").asText())) return null;
         String paymentId = null;
         for (JsonNode p : res.path("payments")) {
@@ -71,8 +71,17 @@ public class RazorpayClient {
         return new Payment(paymentId, res.path("amount_paid").asLong(), res.path("currency").asText());
     }
 
-    public void cancelLink(String linkId) {
-        call("POST", "/v1/payment_links/" + linkId + "/cancel", Map.of());
+    /** @return the id of the refund made with this key, or null */
+    public String findRefund(String paymentId, String key) {
+        for (JsonNode r : call("GET", "/v1/payments/" + paymentId + "/refunds?count=100", null, null).path("items")) {
+            if (key.equals(r.path("receipt").asText()) && !"failed".equals(r.path("status").asText())) return r.path("id").asText();
+        }
+        return null;
+    }
+
+    /** Repeating a refund with the same key returns the first one instead of paying out twice. */
+    public String refund(String paymentId, long amountPaise, String key) {
+        return call("POST", "/v1/payments/" + paymentId + "/refund", Map.of("amount", amountPaise, "receipt", key), key).path("id").asText();
     }
 
     /** Must be given the exact bytes received: re-writing the JSON would change the signature. */
@@ -88,26 +97,26 @@ public class RazorpayClient {
         }
     }
 
-    private JsonNode call(String method, String path, Object body) {
+    private JsonNode call(String method, String path, Object body, String refundKey) {
         if (config.getKeyId().isBlank() || config.getKeySecret().isBlank()) {
-            throw new PaymentGatewayException("Razorpay keys are not configured", null);
+            throw new PaymentGatewayException("Razorpay keys are not configured", null, true);
         }
         String auth = Base64.getEncoder().encodeToString(
                 (config.getKeyId() + ":" + config.getKeySecret()).getBytes(StandardCharsets.UTF_8));
         try {
-            HttpRequest request = HttpRequest.newBuilder(URI.create(config.getBaseUrl() + path))
+            HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(config.getBaseUrl() + path))
                     .timeout(Duration.ofSeconds(15))
                     .header("Authorization", "Basic " + auth)
                     .header("Content-Type", "application/json")
                     .method(method, body == null
                             ? HttpRequest.BodyPublishers.noBody()
-                            : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)))
-                    .build();
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+                            : HttpRequest.BodyPublishers.ofString(json.writeValueAsString(body)));
+            if (refundKey != null) request.header("X-Refund-Idempotency", refundKey);
+            HttpResponse<String> response = http.send(request.build(), HttpResponse.BodyHandlers.ofString());
             JsonNode result = json.readTree(response.body());
             if (response.statusCode() / 100 != 2) {
                 throw new PaymentGatewayException("Razorpay " + response.statusCode() + ": "
-                        + result.path("error").path("description").asText(), null);
+                        + result.path("error").path("description").asText(), null, response.statusCode() / 100 == 4 && response.statusCode() != 409 && response.statusCode() != 429);
             }
             return result;
         } catch (java.io.IOException e) {

@@ -35,6 +35,12 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
            "LOWER(p.description) LIKE LOWER(CONCAT('%', :query, '%')))")
     List<Product> searchProducts(@Param("query") String query);
 
+    List<Product> findAllByOrderByNameAscSizeAsc();
+
+    List<Product> findByIsActiveTrueAndStockLessThanEqualOrderByStock(int stock);
+
+    boolean existsBySlug(String slug);
+
     @Query("SELECT DISTINCT p.category FROM Product p WHERE p.isActive = true")
     List<String> findDistinctCategories();
 }

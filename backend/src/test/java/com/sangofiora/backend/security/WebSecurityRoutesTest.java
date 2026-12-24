@@ -11,6 +11,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 class WebSecurityRoutesTest {
@@ -38,23 +39,23 @@ class WebSecurityRoutesTest {
     }
 
     @Test
-    @DisplayName("Storefront static HTML pages and JS/CSS assets must be publicly accessible (200 OK)")
-    void publicStorefrontPagesAccessible() throws Exception {
-        assertEquals(200, get("/").statusCode());
-        assertEquals(200, get("/checkout/").statusCode());
-        assertEquals(200, get("/wishlist/").statusCode());
-        assertEquals(200, get("/products/dynamic-admin-added-plant/").statusCode());
-        assertEquals(200, get("/js/cart.js").statusCode());
-        assertEquals(200, get("/api/health").statusCode());
+    @DisplayName("Public reads work without signing in")
+    void publicReads() throws Exception {
+        for (String path : new String[]{"/api/health", "/api/shop", "/api/products", "/api/pages", "/api/pages/about", "/actuator/health"}) {
+            assertEquals(200, get(path).statusCode(), path);
+        }
     }
 
     @Test
-    @DisplayName("Protected API endpoints must reject unauthenticated callers with 401 Unauthorized")
-    void protectedApisRequireAuth() throws Exception {
-        assertEquals(401, get("/api/admin/orders").statusCode());
-        assertEquals(401, get("/api/customer/profile").statusCode());
-        assertEquals(401, postJson("/api/cart/sync", "{\"email\":\"test@example.com\"}").statusCode());
-        assertEquals(200, postJson("/api/cart/validate", "{\"items\":[]}").statusCode());
+    @DisplayName("Everything else is closed")
+    void closedByDefault() throws Exception {
+        for (String path : new String[]{"/api/admin/orders", "/api/admin/me", "/api/customer/profile", "/actuator/prometheus", "/actuator/env",
+                "/h2-console/", "/", "/uploads/demo/products.json"}) {
+            assertNotEquals(200, get(path).statusCode(), path);
+        }
+        for (String path : new String[]{"/api/admin/products", "/api/cart/sync", "/api/cart/validate", "/api/products", "/api/pages/about"}) {
+            assertEquals(401, postJson(path, "{}").statusCode(), path);
+        }
     }
 
     @Test
@@ -79,6 +80,7 @@ class WebSecurityRoutesTest {
         for (int i = 0; i < 16; i++) {
             HttpRequest req = HttpRequest.newBuilder()
                     .uri(URI.create("http://localhost:" + port + "/api/admin/none"))
+                    .header("X-Real-IP", "10.9.9.9")
                     .header("X-Forwarded-For", "10.0.0." + i)
                     .GET().build();
             last = http.send(req, HttpResponse.BodyHandlers.ofString()).statusCode();

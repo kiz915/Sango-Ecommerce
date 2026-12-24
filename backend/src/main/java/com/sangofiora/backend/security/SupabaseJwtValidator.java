@@ -96,7 +96,7 @@ public class SupabaseJwtValidator {
         // A. Expiration validation (with 60-second clock skew tolerance)
         Date now = new Date();
         Date exp = claimsSet.getExpirationTime();
-        if (exp != null && exp.before(new Date(now.getTime() - 60_000))) {
+        if (exp == null || exp.before(new Date(now.getTime() - 60_000))) {
             log.warn("[JWT Security] Token has expired. Expiry: {}, Now: {}", exp, now);
             return null;
         }
@@ -148,20 +148,13 @@ public class SupabaseJwtValidator {
             email = claimsSet.getStringClaim("email");
         } catch (Exception ignored) {}
 
-        // G. Role extraction (Strict: NEVER trust user_metadata)
-        String role = "customer";
-        try {
-            Object appMetaObj = claimsSet.getClaim("app_metadata");
-            if (appMetaObj instanceof Map<?, ?> appMap) {
-                Object r = appMap.get("role");
-                if (r != null) {
-                    role = r.toString().toLowerCase();
-                }
-            }
-        } catch (Exception ignored) {}
-
-        // Check if verified email is an authorized administrator
-        boolean isAdmin = "admin".equalsIgnoreCase(role) || isAuthorizedAdmin(email);
+        // G. Admin: listed in ADMIN_EMAILS and signed in with Google, which has proved who owns the address.
+        // app_metadata is written only by Supabase. user_metadata can be edited by the user, so it is never read.
+        boolean google = claimsSet.getClaim("app_metadata") instanceof Map<?, ?> app
+                && app.get("providers") instanceof List<?> providers && providers.contains("google");
+        boolean isAdmin = google && isAuthorizedAdmin(email);
+        // "aal2" means the code from the authenticator app was also entered
+        if (appProperties.isAdminRequireMfa() && !"aal2".equals(claimsSet.getClaim("aal"))) isAdmin = false;
 
         List<SimpleGrantedAuthority> authorities = new ArrayList<>();
         authorities.add(new SimpleGrantedAuthority("ROLE_USER"));
@@ -183,7 +176,7 @@ public class SupabaseJwtValidator {
         if (email == null || email.isBlank()) return false;
         String normalized = email.trim().toLowerCase();
 
-        List<String> adminList = appProperties.adminEmails();
+        List<String> adminList = appProperties.getAdminEmails();
         if (adminList != null) {
             for (String entry : adminList) {
                 if (entry == null) continue;

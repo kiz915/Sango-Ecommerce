@@ -48,6 +48,10 @@ public class Product {
 
     private Integer discount;
 
+    /** A real earlier price, entered by the owner. Shown crossed out only when it is higher than the price. */
+    @Column(name = "compare_price")
+    private Integer comparePrice;
+
     @Column(precision = 2, scale = 1)
     private BigDecimal rating;
 

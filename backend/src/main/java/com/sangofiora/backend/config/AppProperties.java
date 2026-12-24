@@ -1,64 +1,69 @@
 package com.sangofiora.backend.config;
 
+import lombok.Getter;
+import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Component
 @ConfigurationProperties(prefix = "app")
+@Getter
+@Setter
 public class AppProperties {
 
     private Jwt jwt = new Jwt();
     private Cors cors = new Cors();
     private Upload upload = new Upload();
+    private Storage storage = new Storage();
+    private Mail mail = new Mail();
     private Razorpay razorpay = new Razorpay();
     private Frontend frontend = new Frontend();
-    private String googleSheetsWebhookUrl;
-    private List<String> adminEmails = new ArrayList<>();
+    private List<String> adminEmails = List.of();
+    /** The admin needs a second login step (a code from an authenticator app). */
+    private boolean adminRequireMfa = true;
 
+    @Getter
+    @Setter
     public static class Jwt {
-        private String issuer = "https://hyecifzfswwrhsyrrxmw.supabase.co/auth/v1";
+        private String issuer = "";
         private String audience = "authenticated";
         private String secret = "";
         private String jwksUrl = "";
-
-        public String getIssuer() { return issuer; }
-        public void setIssuer(String issuer) { this.issuer = issuer; }
-        public String getAudience() { return audience; }
-        public void setAudience(String audience) { this.audience = audience; }
-        public String getSecret() { return secret; }
-        public void setSecret(String secret) { this.secret = secret; }
-        public String getJwksUrl() { return jwksUrl; }
-        public void setJwksUrl(String jwksUrl) { this.jwksUrl = jwksUrl; }
     }
 
+    @Getter
+    @Setter
     public static class Cors {
-        private List<String> allowedOrigins = List.of(
-                "https://sango-storefront-production.up.railway.app",
-                "https://sangofiora.com",
-                "https://www.sangofiora.com",
-                "http://localhost:8080",
-                "http://localhost:3000"
-        );
-
-        public List<String> getAllowedOrigins() { return allowedOrigins; }
-        public void setAllowedOrigins(List<String> allowedOrigins) { this.allowedOrigins = allowedOrigins; }
+        private List<String> allowedOrigins = List.of();
     }
 
+    @Getter
+    @Setter
     public static class Upload {
         private String dir = "uploads/plants";
-        private long maxFileSize = 15 * 1024 * 1024; // 15MB
-
-        public String getDir() { return dir; }
-        public void setDir(String dir) { this.dir = dir; }
-        public long getMaxFileSize() { return maxFileSize; }
-        public void setMaxFileSize(long maxFileSize) { this.maxFileSize = maxFileSize; }
     }
 
-    @lombok.Getter
-    @lombok.Setter
+    /** Supabase Storage. The service key can do anything in the project, so it stays on this server. */
+    @Getter
+    @Setter
+    public static class Storage {
+        private String url = "";
+        private String serviceKey = "";
+        private String bucket = "products";
+    }
+
+    @Getter
+    @Setter
+    public static class Mail {
+        private String apiKey = "";
+        private String from = "";
+        private String baseUrl = "https://api.resend.com";
+    }
+
+    @Getter
+    @Setter
     public static class Razorpay {
         private String keyId = "";
         private String keySecret = "";
@@ -66,35 +71,9 @@ public class AppProperties {
         private String baseUrl = "https://api.razorpay.com";
     }
 
-    @lombok.Getter
-    @lombok.Setter
+    @Getter
+    @Setter
     public static class Frontend {
         private String url = "";
     }
-
-    public Razorpay getRazorpay() { return razorpay; }
-    public void setRazorpay(Razorpay razorpay) { this.razorpay = razorpay; }
-
-    public Frontend getFrontend() { return frontend; }
-    public void setFrontend(Frontend frontend) { this.frontend = frontend; }
-
-    public List<String> adminEmails() {
-        return adminEmails != null ? adminEmails : List.of();
-    }
-
-    public Jwt getJwt() { return jwt; }
-    public void setJwt(Jwt jwt) { this.jwt = jwt; }
-
-    public Cors getCors() { return cors; }
-    public void setCors(Cors cors) { this.cors = cors; }
-
-    public Upload getUpload() { return upload; }
-    public void setUpload(Upload upload) { this.upload = upload; }
-
-    public String getGoogleSheetsWebhookUrl() { return googleSheetsWebhookUrl; }
-    public void setGoogleSheetsWebhookUrl(String googleSheetsWebhookUrl) { this.googleSheetsWebhookUrl = googleSheetsWebhookUrl; }
-
-    public List<String> getAdminEmails() { return adminEmails; }
-    public void setAdminEmails(List<String> adminEmails) { this.adminEmails = adminEmails; }
-
 }

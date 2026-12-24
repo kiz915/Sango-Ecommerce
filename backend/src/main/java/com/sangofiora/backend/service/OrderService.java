@@ -26,6 +26,10 @@ public class OrderService {
     public static final String PENDING = "Pending Payment";
     public static final String PLACED = "Order Placed";
     public static final String CANCELLED = "Cancelled";
+    public static final String SHIPPED = "Shipped";
+    public static final String DELIVERED = "Delivered";
+    /** The path of a paid order, in sequence. */
+    public static final List<String> STEPS = List.of(PLACED, "Packed", SHIPPED, DELIVERED);
 
     private static final ZoneId INDIA = ZoneId.of("Asia/Kolkata");
     private static final SecureRandom RANDOM = new SecureRandom();
@@ -36,6 +40,7 @@ public class OrderService {
     private final ShopSettingsRepository settings;
     private final PaymentEventRepository events;
     private final CouponService couponService;
+    private final EmailService emails;
 
     @Transactional(readOnly = true)
     public Quote quote(QuoteRequest request) {
@@ -44,6 +49,12 @@ public class OrderService {
                 .filter(p -> Boolean.TRUE.equals(p.getIsActive()))
                 .ifPresent(p -> lines.add(line(p, qty))));
         return price(lines, request.couponCode(), request.email());
+    }
+
+    @Transactional(readOnly = true)
+    public UUID find(String orderId, String phone) {
+        return orders.findByOrderIdIgnoreCaseAndCustomerPhone(orderId.trim(), phone).map(Order::getId)
+                .orElseThrow(() -> new IllegalStateException("No order matches this number and phone."));
     }
 
     /** Reserves stock and saves the order as unpaid. */
@@ -127,6 +138,7 @@ public class OrderService {
             order.setStatus(PLACED);
             order.setStatusStep(1);
             order.setTrackingNotes("Payment received. We are preparing your order.");
+            emails.orderPlaced(order);
         }
         return order;
     }
@@ -145,11 +157,7 @@ public class OrderService {
     public void releaseUnpaid(UUID id, String note) {
         Order order = orders.findByIdWithLock(id).orElseThrow();
         if (!PENDING.equals(order.getStatus()) || order.getPaidAt() != null) return;
-        order.getItems().stream().sorted(Comparator.comparing(OrderItem::getProductSlug)).forEach(i ->
-                products.findByIdWithLock(i.getProductId()).ifPresent(p -> {
-                    if (p.getStock() == 0) p.setIsSoldOut(false);
-                    p.setStock(p.getStock() + i.getQty());
-                }));
+        restock(order);
         if (order.getCouponCode() != null) {
             coupons.findByCodeWithLock(order.getCouponCode())
                     .ifPresent(c -> c.setTimesUsed(Math.max(0, c.getTimesUsed() - 1)));
@@ -157,6 +165,14 @@ public class OrderService {
         order.setStatus(CANCELLED);
         order.setStatusStep(0);
         order.setTrackingNotes(note);
+    }
+
+    void restock(Order order) {
+        order.getItems().stream().filter(i -> i.getProductId() != null).sorted(Comparator.comparing(OrderItem::getProductSlug)).forEach(i ->
+                products.findByIdWithLock(i.getProductId()).ifPresent(p -> {
+                    if (p.getStock() == 0) p.setIsSoldOut(false);
+                    p.setStock(p.getStock() + i.getQty());
+                }));
     }
 
     private Quote price(List<Quote.Line> lines, String code, String email) {

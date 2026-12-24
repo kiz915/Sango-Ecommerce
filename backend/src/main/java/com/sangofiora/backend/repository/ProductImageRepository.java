@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface ProductImageRepository extends JpaRepository<ProductImage, UUID> {
     List<ProductImage> findByProductIdOrderByPosition(UUID productId);
+
+    void deleteByProductId(UUID productId);
 }
