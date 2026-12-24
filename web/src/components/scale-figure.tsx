@@ -32,7 +32,7 @@ export function ScaleFigure({ photo, name, height }: { photo: string; name: stri
               alt=""
               width={500}
               height={900}
-              sizes="20rem"
+              sizes="(min-width: 1024px) 16rem, 10rem"
               className="grow-on-scroll w-auto max-w-[55%] origin-bottom object-contain object-bottom"
               style={{ height: percent(height) }}
             />

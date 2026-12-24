@@ -1,0 +1,107 @@
+# Launch guide
+
+Do the steps in order. The old site stays online and untouched until step 8.
+**Do not merge this branch into `main` before then:** the old service is built from `main`, and its files are no longer in this branch.
+Type keys only into the Railway, Supabase, Razorpay and Resend websites. Never put them in a chat or in the code.
+
+## 1. Database (Supabase)
+
+1. Make a backup: Database, Backups. On the free plan there is none, so open Table Editor and export `products`, `orders`, `order_items`, `coupons` and `enquiries` as CSV.
+2. In SQL Editor, run these files one at a time, in this order. Each must finish with "Success":
+   1. `supabase/migrations/20261224_security_and_stock_fixes.sql`
+   2. `supabase/migrations/20261225_checkout_and_product_photos.sql`
+   3. `supabase/migrations/20261226_admin_reviews_emails.sql`
+3. **Do not run `supabase/after-launch.sql` yet.** It cuts off the old site.
+
+The old site keeps working after these files.
+
+## 2. Accounts
+
+| Where | What to do |
+|---|---|
+| **Razorpay** | Switch to Test mode. Account & Settings, API keys: make a test key. Start the KYC now, because live payments need it |
+| **Resend** | Make an account, add your domain, and add the DNS records it shows. Then make an API key |
+| **Supabase**, Authentication | Sign In / Providers: Google on. Multi-Factor: TOTP on |
+
+## 3. Railway: the Java server
+
+New service from this GitHub repository. Name it `api`.
+
+- **Settings:** Branch `fix/security-and-storefront`. Root directory `/backend`. Networking: Generate domain, port 8080. Healthcheck path `/api/health`.
+- **Variables:**
+
+| Name | Value |
+|---|---|
+| `PORT` | `8080` |
+| `SPRING_DATASOURCE_URL` | Supabase, Connect, **Session pooler** (port 5432), written as `jdbc:postgresql://HOST:5432/postgres?sslmode=require` |
+| `SPRING_DATASOURCE_USERNAME` | The user shown there, like `postgres.abcdefgh` |
+| `SPRING_DATASOURCE_PASSWORD` | The database password |
+| `SUPABASE_URL` | `https://YOUR-PROJECT.supabase.co` |
+| `SUPABASE_SERVICE_KEY` | Supabase, API keys: the secret (service role) key |
+| `SUPABASE_JWT_SECRET` | Only if Supabase, JWT Keys shows a "Legacy JWT secret" as the current key |
+| `ADMIN_EMAILS` | The owner's Google email address |
+| `FRONTEND_URL` | The website address from step 4, without `/` at the end |
+| `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | The test key |
+| `RAZORPAY_WEBHOOK_SECRET` | A long random word you make up |
+| `RESEND_API_KEY` | From Resend |
+| `MAIL_FROM` | `Sango Fiora <orders@YOUR-DOMAIN>` |
+
+## 4. Railway: the website
+
+New service from the same repository. Name it `web`. The `api` service must be running first.
+
+- **Settings:** Branch `fix/security-and-storefront`. Root directory `/web`. Networking: Generate domain.
+- **Variables:**
+
+| Name | Value |
+|---|---|
+| `API_URL` | `http://${{api.RAILWAY_PRIVATE_DOMAIN}}:8080` |
+| `BUILD_API_URL` | `https://${{api.RAILWAY_PUBLIC_DOMAIN}}` |
+| `SITE_URL` | This service's own address, with `https://` and without `/` at the end |
+| `SUPABASE_URL` | Same as above |
+| `SUPABASE_ANON_KEY` | Supabase, API keys: the publishable (anon) key |
+| `ADMIN_PATH` | A private word of 8 or more letters and numbers |
+
+Now set `FRONTEND_URL` on `api` to the same address as `SITE_URL`.
+
+The admin is at `SITE_URL/manage/ADMIN_PATH`. Save that link. Nothing on the site links to it.
+
+## 5. Connect them
+
+1. **Supabase**, Authentication, URL Configuration, Redirect URLs: add the full admin address.
+2. **Razorpay** (Test mode), Webhooks: add `SITE_URL/api/webhooks/razorpay`, the same secret as `RAZORPAY_WEBHOOK_SECRET`, and the event `payment_link.paid`.
+3. Open the admin, sign in with Google and set up the authenticator app. Keep a second device or a copy of the setup key: without it you cannot get in.
+4. **Supabase**, Authentication: turn off "Allow new users to sign up".
+
+## 6. Fill the shop
+
+1. **Plants, Upload many photos:** choose all files in `backend/uploads/plants` on this computer. This moves every photo into Supabase. Until then the plants show without photos.
+2. **Settings:** phone, WhatsApp, email, address, delivery charge.
+3. **Pages:** read Returns, Privacy and Terms, and add the legal business name. Have someone who knows Indian consumer law check them.
+4. **Plants:** check every price, stock count and description. Old prices that were made up are not shown.
+5. New photos are needed for Sago Palm (has none), Cherry Blossom and the 150 cm Topiary.
+
+## 7. Test with test money
+
+Tick each one:
+
+- [ ] Buy a plant on a phone and pay with a [Razorpay test method](https://razorpay.com/docs/payments/payments/test-card-details/). "Order placed" appears.
+- [ ] Buy again, pay, and close the browser before returning. The order still turns to paid (this tests the webhook).
+- [ ] Start a payment and cancel it. The order stays unpaid, and later its stock comes back.
+- [ ] The customer email and the owner email arrive, and not in spam.
+- [ ] Mark an order as sent with a tracking number. The customer gets the email.
+- [ ] Refund an order. It shows in Razorpay.
+- [ ] Mark an order as delivered, write a review from the email link, and approve it.
+- [ ] Add a plant with a photo and a video (MP4; iPhone MOV files are refused). It shows in the shop.
+- [ ] Sign in to the admin with another Google account. It is refused.
+
+## 8. Go live
+
+1. Razorpay in Live mode: make a live key and a live webhook. Put them into the `api` variables.
+2. Move your domain from the old service to `web`. Change `SITE_URL`, `FRONTEND_URL`, the Supabase redirect address and the webhook address to the domain.
+3. Buy the cheapest plant with real money, then refund it in the admin.
+4. Wait until the old site has no unpaid orders in progress, then run `supabase/after-launch.sql`.
+5. Stop the old Railway service. Delete it after a week without problems. Then merge the branch into `main` and set both new services to `main`.
+6. [Google Search Console](https://search.google.com/search-console): add the domain and send in `SITE_URL/sitemap.xml`.
+
+**To go back** before point 4: move the domain back to the old service. After point 4 the old site no longer works.

@@ -3,13 +3,16 @@ import type { NextConfig } from "next";
 const apiUrl = process.env.API_URL;
 if (!apiUrl) throw new Error("API_URL is not set. See .env.example.");
 const api = new URL(apiUrl);
+if (!process.env.SITE_URL) throw new Error("SITE_URL is not set. See .env.example.");
+// Only when both servers run on one computer: photos then come straight from the API
+const localPhotos = api.hostname === "localhost";
 const imageHosts = [process.env.IMAGE_HOSTS ?? "", process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).hostname : ""]
   .join(",")
   .split(",").map((h) => h.trim()).filter(Boolean);
 
 // Next.js needs inline scripts on pages that are made in advance. Everything else is limited to this site,
 // the photo storage and Supabase, so a planted script could not send data anywhere else.
-const files = imageHosts.map((h) => `https://${h}`).join(" ");
+const files = [...imageHosts.map((h) => `https://${h}`), ...(localPhotos ? [api.origin] : [])].join(" ");
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
@@ -44,8 +47,7 @@ const nextConfig: NextConfig = {
       new URL("/uploads/**", api),
       ...imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
     ],
-    // Only for running both servers on one computer
-    dangerouslyAllowLocalIP: api.hostname === "localhost",
+    dangerouslyAllowLocalIP: localPhotos,
   },
   /** Addresses of the old site that Google and customers may still have. */
   async redirects() {

@@ -5,20 +5,23 @@ import { Stars } from "./stars";
 import { money, sizeLabel, titleOf } from "@/lib/plants";
 import type { Product } from "@/lib/types";
 
-/** morph: the clicked photo grows into the product page. Off where the grid sits below another product. */
-export function ProductGrid({ products, morph = true }: { products: Product[]; morph?: boolean }) {
+/**
+ * morph: the clicked photo grows into the product page. Off where the grid sits below another product.
+ * onTop: the grid is the first thing on the page, so its first row loads at once.
+ */
+export function ProductGrid({ products, morph = true, onTop = false }: { products: Product[]; morph?: boolean; onTop?: boolean }) {
   return (
     <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-6">
-      {products.map((p) => (
+      {products.map((p, i) => (
         <li key={p.slug} className="rise-in">
-          <ProductCard product={p} morph={morph} />
+          <ProductCard product={p} morph={morph} now={onTop && i < 4} />
         </li>
       ))}
     </ul>
   );
 }
 
-function ProductCard({ product: p, morph }: { product: Product; morph: boolean }) {
+function ProductCard({ product: p, morph, now }: { product: Product; morph: boolean; now: boolean }) {
   const photo = p.images.find((i) => i.kind === "IMAGE");
   return (
     <Link href={`/products/${p.slug}`} className="group block">
@@ -30,6 +33,8 @@ function ProductCard({ product: p, morph }: { product: Product; morph: boolean }
               src={photo.url}
               alt={photo.alt ?? titleOf(p)}
               fill
+              loading={now ? "eager" : "lazy"}
+              fetchPriority={now ? "high" : "auto"}
               sizes="(min-width: 1024px) 20rem, (min-width: 768px) 33vw, 50vw"
               className={
                 photo.cutout

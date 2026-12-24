@@ -71,7 +71,7 @@ async function Results({ searchParams }: Pick<PageProps<"/shop">, "searchParams"
             </Link>
           )}
           {found.length > 0 ? (
-            <ProductGrid products={found} />
+            <ProductGrid products={found} onTop />
           ) : (
             <div className="flex flex-col items-start gap-5 bg-wall p-8">
               <p>No plants match. Try a shorter word or remove a filter.</p>

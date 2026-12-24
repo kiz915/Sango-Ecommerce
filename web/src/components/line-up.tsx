@@ -57,8 +57,9 @@ export function LineUp({ plants, heights }: { plants: Product[]; heights: number
                         alt=""
                         width={500}
                         height={900}
-                        sizes="20rem"
+                        sizes="(min-width: 1024px) 16rem, 10rem"
                         loading={i < 3 ? "eager" : "lazy"}
+                        fetchPriority={i < 3 ? "high" : "auto"}
                         className="grow-in w-auto max-w-none origin-bottom transition-[scale] duration-300 group-hover:scale-[1.03]"
                         style={{ height: drawn(heightOf(p)!), animationDelay: `${i * 70}ms` }}
                       />
