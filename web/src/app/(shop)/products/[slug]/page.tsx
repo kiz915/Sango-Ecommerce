@@ -4,10 +4,12 @@ import { notFound } from "next/navigation";
 import { BuyBox } from "@/components/buy-box";
 import { Gallery } from "@/components/gallery";
 import { ProductGrid } from "@/components/product-card";
+import { Reviews } from "@/components/reviews";
 import { ScaleFigure } from "@/components/scale-figure";
-import { getProduct, getProducts, getShop } from "@/lib/api";
+import { Stars } from "@/components/stars";
+import { getProduct, getProducts, getReviews, getShop } from "@/lib/api";
 import { heightOf, money, plural, related, shopUrl, sizeLabel, titleOf } from "@/lib/plants";
-import type { Product } from "@/lib/types";
+import type { Product, Review } from "@/lib/types";
 
 // Pages are finished before they are sent, so a missing product is a real 404
 export const ensureStatic = "navigation";
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[slug]">
     title: `${titleOf(p)}, ${sizeLabel(p.size)}, artificial`,
     description: p.description || `Artificial ${titleOf(p)}, ${sizeLabel(p.size)} tall. ${money(p.price)}.`,
     alternates: { canonical: `/products/${p.slug}` },
-    openGraph: { images: p.images.map((i) => i.url) },
+    openGraph: { images: photosOf(p) },
   };
 }
 
@@ -36,6 +38,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   const sizes = products
     .filter((x) => x.name === p.name)
     .sort((a, b) => (heightOf(a) ?? 0) - (heightOf(b) ?? 0));
+  const reviews = p.reviewCount > 0 ? await getReviews(slug) : [];
   const more = related(products, p, 4);
   const height = heightOf(p);
   const cutout = p.images.find((i) => i.cutout);
@@ -48,7 +51,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
   return (
     <>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(p) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd(p, reviews) }} />
       <div className="page pt-4">
         <nav aria-label="Breadcrumb" className="mb-4 text-muted">
           <Link href="/shop" className="inline-block py-2 hover:text-oxide">
@@ -64,7 +67,15 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
           <Gallery photos={p.images} name={titleOf(p)} slug={p.slug} />
           <div className="lg:pt-6">
             <h1 className="text-[clamp(2.25rem,4vw,3.5rem)]">{titleOf(p)}</h1>
-            <p className="mt-5 text-3xl font-semibold tabular-nums">{money(p.price)}</p>
+            {p.rating !== null && (
+              <a href="#reviews" className="mt-3 inline-block hover:text-oxide">
+                <Stars rating={p.rating} /> {p.rating.toFixed(1)} from {plural(p.reviewCount, "review")}
+              </a>
+            )}
+            <p className="mt-5 text-3xl tabular-nums">
+              <span className="font-semibold">{money(p.price)}</span>
+              {p.comparePrice && <s className="ml-3 text-xl text-muted">{money(p.comparePrice)}</s>}
+            </p>
             {shop.gstPercent > 0 && <p className="text-muted">Including GST</p>}
 
             {sizes.length > 1 && (
@@ -96,7 +107,10 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
               {p.price >= shop.freeDeliveryAbove
                 ? "Free delivery"
                 : `Delivery ${money(shop.deliveryFee)}, free from ${money(shop.freeDeliveryAbove)}`}
-              . Arrives about {plural(shop.deliveryDays, "day")} after payment.
+              . Arrives about {plural(shop.deliveryDays, "day")} after payment.{" "}
+              <Link href="/returns" className="link">
+                Returns
+              </Link>
             </p>
 
             {p.description && <p className="mt-7 max-w-[60ch]">{p.description}</p>}
@@ -115,6 +129,8 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
       {cutout && height && <ScaleFigure photo={cutout.url} name={titleOf(p)} height={height} />}
 
+      <Reviews reviews={reviews} />
+
       {more.length > 0 && (
         <section className="page pt-20">
           <h2 className="mb-8 text-4xl">Close to this height</h2>
@@ -125,20 +141,47 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   );
 }
 
-function jsonLd(p: Product) {
-  return JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "Product",
-    name: `${titleOf(p)} ${sizeLabel(p.size)}`,
-    sku: p.slug,
-    image: p.images.map((i) => i.url),
-    category: p.category,
-    offers: {
-      "@type": "Offer",
-      price: p.price,
-      priceCurrency: "INR",
-      availability: `https://schema.org/${p.stock > 0 ? "InStock" : "OutOfStock"}`,
-      url: `${process.env.SITE_URL}/products/${p.slug}`,
+const photosOf = (p: Product) => p.images.filter((i) => i.kind === "IMAGE").map((i) => i.url);
+
+/** Tells search engines the price, stock, rating and place in the shop. Ratings appear only when real buyers left them. */
+function jsonLd(p: Product, reviews: Review[]) {
+  const site = process.env.SITE_URL;
+  const crumbs = [
+    ["All plants", "/shop"],
+    [p.category, shopUrl({ category: p.category })],
+    [titleOf(p), `/products/${p.slug}`],
+  ];
+  return JSON.stringify([
+    {
+      "@context": "https://schema.org",
+      "@type": "Product",
+      name: `Artificial ${titleOf(p)}, ${sizeLabel(p.size)}`,
+      sku: p.slug,
+      description: p.description || undefined,
+      image: photosOf(p),
+      category: p.category,
+      offers: {
+        "@type": "Offer",
+        price: p.price,
+        priceCurrency: "INR",
+        availability: `https://schema.org/${p.stock > 0 ? "InStock" : "OutOfStock"}`,
+        url: `${site}/products/${p.slug}`,
+      },
+      ...(p.rating !== null && {
+        aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviewCount },
+        review: reviews.slice(0, 10).map((r) => ({
+          "@type": "Review",
+          author: { "@type": "Person", name: r.name },
+          reviewRating: { "@type": "Rating", ratingValue: r.rating },
+          reviewBody: r.body || undefined,
+          datePublished: r.createdAt.slice(0, 10),
+        })),
+      }),
     },
-  }).replace(/</g, "\\u003c");
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      itemListElement: crumbs.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: site + path })),
+    },
+  ]).replace(/</g, "\\u003c");
 }

@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { type ComponentProps, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { type Errors, Field, FieldError, indianMobile, invalid } from "@/components/form";
 import { useCart, useQuote } from "@/lib/cart";
 import { CART_ORDER_KEY } from "@/lib/order";
 import { money, sizeLabel } from "@/lib/plants";
@@ -16,8 +17,6 @@ const STATES = [
   "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
 ];
 const TRY_KEY = "sf-checkout";
-
-type Errors = Record<string, string>;
 
 export function CheckoutForm() {
   const params = useSearchParams();
@@ -62,7 +61,7 @@ export function CheckoutForm() {
     const details = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, String(v).trim()]));
     const body = {
       ...details,
-      phone: details.phone.replace(/\D/g, "").replace(/^(?:91|0)(?=\d{10}$)/, ""),
+      phone: indianMobile(details.phone),
       gstin: (details.gstin ?? "").toUpperCase(),
       couponCode: quote?.couponCode ?? "",
       items,
@@ -229,29 +228,6 @@ function keyFor(body: string, fresh: boolean) {
   const key = crypto.randomUUID();
   sessionStorage.setItem(TRY_KEY, JSON.stringify({ body, key }));
   return key;
-}
-
-const invalid = (name: string, errors: Errors) =>
-  errors[name] ? { "aria-invalid": true, "aria-describedby": `${name}-error` } : {};
-
-function FieldError({ name, errors }: { name: string; errors: Errors }) {
-  return errors[name] ? (
-    <p id={`${name}-error`} className="mt-1.5 text-oxide">
-      {errors[name]}
-    </p>
-  ) : null;
-}
-
-function Field({ label, name, errors, className, ...input }: { label: string; name: string; errors: Errors } & ComponentProps<"input">) {
-  return (
-    <div className={className}>
-      <label htmlFor={name} className="mb-1.5 block font-medium">
-        {label}
-      </label>
-      <input id={name} name={name} className="field" {...invalid(name, errors)} {...input} />
-      <FieldError name={name} errors={errors} />
-    </div>
-  );
 }
 
 function Row({ term, value }: { term: string; value: string }) {

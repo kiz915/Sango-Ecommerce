@@ -14,7 +14,6 @@ import java.util.List;
 public class AppProperties {
 
     private Jwt jwt = new Jwt();
-    private Cors cors = new Cors();
     private Upload upload = new Upload();
     private Storage storage = new Storage();
     private Mail mail = new Mail();
@@ -31,12 +30,6 @@ public class AppProperties {
         private String audience = "authenticated";
         private String secret = "";
         private String jwksUrl = "";
-    }
-
-    @Getter
-    @Setter
-    public static class Cors {
-        private List<String> allowedOrigins = List.of();
     }
 
     @Getter

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ViewTransition } from "react";
+import { Stars } from "./stars";
 import { money, sizeLabel, titleOf } from "@/lib/plants";
 import type { Product } from "@/lib/types";
 
@@ -18,7 +19,7 @@ export function ProductGrid({ products, morph = true }: { products: Product[]; m
 }
 
 function ProductCard({ product: p, morph }: { product: Product; morph: boolean }) {
-  const photo = p.images[0];
+  const photo = p.images.find((i) => i.kind === "IMAGE");
   return (
     <Link href={`/products/${p.slug}`} className="group block">
       <div className="relative aspect-4/5 overflow-hidden rounded-[3px] bg-wall">
@@ -43,8 +44,16 @@ function ProductCard({ product: p, morph }: { product: Product; morph: boolean }
       <h3 className="mt-4 text-lg leading-snug group-hover:text-oxide">{titleOf(p)}</h3>
       <p className="mt-1 flex justify-between gap-3">
         <span className="text-muted">{sizeLabel(p.size)}</span>
-        <span className="font-semibold tabular-nums">{money(p.price)}</span>
+        <span className="tabular-nums">
+          {p.comparePrice && <s className="mr-2 text-muted">{money(p.comparePrice)}</s>}
+          <span className="font-semibold">{money(p.price)}</span>
+        </span>
       </p>
+      {p.rating !== null && (
+        <p className="mt-1 text-sm text-muted">
+          <Stars rating={p.rating} /> {p.rating.toFixed(1)} ({p.reviewCount})
+        </p>
+      )}
     </Link>
   );
 }

@@ -24,7 +24,9 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
-                .cors(cors -> cors.configure(http))
+                // Browsers reach this server through the website's own address, so it never invites other sites with CORS
+                // headers. The browser then refuses to show them any answer.
+                .cors(cors -> cors.disable())
                 // No cookies are used for login, so there is nothing for another site to misuse
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -33,7 +35,6 @@ public class SecurityConfig {
                         .authenticationEntryPoint((req, res, e) -> reply(res, 401, "Please sign in."))
                         .accessDeniedHandler((req, res, e) -> reply(res, 403, "This account cannot open the admin.")))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/admin/**", "/actuator/metrics/**", "/actuator/prometheus").hasRole("ADMIN")
                         .requestMatchers("/error", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health", "/api/products/**", "/api/shop", "/api/pages/**",

@@ -5,9 +5,21 @@ import { Suspense } from "react";
 import { ProductGrid } from "@/components/product-card";
 import { SortSelect } from "@/components/sort-select";
 import { getProducts } from "@/lib/api";
-import { type Filters, filterProducts, HEIGHT_BANDS, inBand, plural, shopUrl } from "@/lib/plants";
+import { type Filters, filterProducts, HEIGHT_BANDS, inBand, money, plural, shopUrl } from "@/lib/plants";
 
-export const metadata: Metadata = { title: "All artificial plants" };
+/** Google keeps one page per plant type. Searches and other filter mixes point back to it. */
+export async function generateMetadata({ searchParams }: PageProps<"/shop">): Promise<Metadata> {
+  const [params, products] = await Promise.all([searchParams, getProducts()]);
+  const category = products.find((p) => p.category.toLowerCase() === String(params.category).toLowerCase())?.category;
+  const found = category ? products.filter((p) => p.category === category) : products;
+  const what = category ? `artificial ${category.toLowerCase()}${category === "Flowering" ? " plants" : ""}` : "artificial plants";
+  return {
+    title: category ? `A${what.slice(1)}` : "All artificial plants",
+    description: `${plural(found.length, "plant")} from ${money(Math.min(...found.map((p) => p.price)))}. Compare ${what} by height and price.`,
+    alternates: { canonical: shopUrl({ category }) },
+    robots: { index: !params.q, follow: true },
+  };
+}
 
 export default function ShopPage({ searchParams }: PageProps<"/shop">) {
   return (

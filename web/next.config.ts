@@ -3,7 +3,9 @@ import type { NextConfig } from "next";
 const apiUrl = process.env.API_URL;
 if (!apiUrl) throw new Error("API_URL is not set. See .env.example.");
 const api = new URL(apiUrl);
-const imageHosts = (process.env.IMAGE_HOSTS ?? "").split(",").map((h) => h.trim()).filter(Boolean);
+const imageHosts = [process.env.IMAGE_HOSTS ?? "", process.env.SUPABASE_URL ? new URL(process.env.SUPABASE_URL).hostname : ""]
+  .join(",")
+  .split(",").map((h) => h.trim()).filter(Boolean);
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
@@ -19,18 +21,41 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // A 50 MB video from a phone can take a while to pass through
+  experimental: { proxyTimeout: 180_000 },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       new URL("/uploads/**", api),
-      new URL("/images/**", api), // photos the old site still serves, until they are moved to storage
       ...imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
     ],
     // Only for running both servers on one computer
     dangerouslyAllowLocalIP: api.hostname === "localhost",
   },
+  /** Addresses of the old site that Google and customers may still have. */
+  async redirects() {
+    return [
+      ["/products", "/shop"],
+      ["/search", "/shop"],
+      ["/collections", "/shop"],
+      ["/collections/foliage", "/shop?category=Foliage"],
+      ["/collections/palms", "/shop?category=Palms"],
+      ["/collections/trees", "/shop?category=Trees"],
+      ["/collections/flowering", "/shop?category=Flowering"],
+      ["/collections/:rest*", "/shop"],
+      ["/plants/:rest*", "/shop"],
+      ["/cart", "/checkout"],
+      ["/shipping", "/delivery"],
+      ["/refund-policy", "/returns"],
+      ["/account", "/track"],
+      ["/order-success", "/track"],
+    ].map(([source, destination]) => ({ source, destination, permanent: true }));
+  },
   async rewrites() {
-    return [{ source: "/api/:path*", destination: `${api.origin}/api/:path*` }];
+    return [
+      { source: "/api/:path*", destination: `${api.origin}/api/:path*` },
+      { source: "/uploads/:path*", destination: `${api.origin}/uploads/:path*` }, // local photos, used only without Supabase Storage
+    ];
   },
   async headers() {
     return [
@@ -43,6 +68,7 @@ const nextConfig: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
+      { source: "/manage/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }, { key: "Referrer-Policy", value: "no-referrer" }] },
       { source: "/order/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
     ];
   },

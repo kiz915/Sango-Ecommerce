@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { ReviewForm } from "./review-form";
 import { clearCart } from "@/lib/cart";
 import { CART_ORDER_KEY } from "@/lib/order";
 import { money, sizeLabel } from "@/lib/plants";
@@ -10,6 +11,11 @@ import type { Order } from "@/lib/types";
 
 const POLL_MS = 4000;
 const PENDING = "Pending Payment";
+const TITLES: Record<string, string> = {
+  Packed: "Your plants are packed",
+  Shipped: "Your plants are on the way",
+  Delivered: "Your plants were delivered",
+};
 
 export function OrderStatus({ shopPhone }: { shopPhone: string | null }) {
   const { id } = useParams<{ id: string }>();
@@ -82,7 +88,10 @@ export function OrderStatus({ shopPhone }: { shopPhone: string | null }) {
                   {sizeLabel(i.size)}, quantity {i.qty}
                 </p>
               </div>
-              <p className="tabular-nums">{money(i.price * i.qty)}</p>
+              <div className="text-right">
+                <p className="tabular-nums">{money(i.price * i.qty)}</p>
+                {order.status === "Delivered" && <ReviewForm orderId={order.id} slug={i.slug} name={i.name} done={order.reviewed.includes(i.slug)} />}
+              </div>
             </li>
           ))}
         </ul>
@@ -126,6 +135,22 @@ function State({ order, shopPhone }: { order: Order; shopPhone: string | null })
       </Message>
     );
   }
+  if (order.refunded > 0 && order.refunded >= order.total) {
+    return (
+      <Message title="This order was refunded">
+        <p>
+          We sent {money(order.refunded)} back to the account you paid from. Your bank decides how many days it takes to appear.
+        </p>
+      </Message>
+    );
+  }
+  if (order.status === "Cancelled" && order.paymentStatus !== "Pending") {
+    return (
+      <Message title="This order was cancelled">
+        <p>{order.refunded > 0 ? `We refunded ${money(order.refunded)}.` : "We will contact you about your payment."}{contact}</p>
+      </Message>
+    );
+  }
   if (order.status === "Cancelled") {
     return (
       <Message title="This order was cancelled">
@@ -142,11 +167,27 @@ function State({ order, shopPhone }: { order: Order; shopPhone: string | null })
         <circle cx="24" cy="24" r="21" pathLength="1" />
         <path d="m14.5 24.5 6.5 6.5 12.5-13" pathLength="1" />
       </svg>
-      <Message title={order.status === "Order Placed" ? `Order placed. Thank you, ${order.firstName}.` : order.status}>
-        <p>
-          We received your payment of {money(order.total)}. Your plants are going to {order.city}
-          {order.estimatedDelivery && ` and should arrive by ${order.estimatedDelivery}`}.
-        </p>
+      <Message title={order.status === "Order Placed" ? `Order placed. Thank you, ${order.firstName}.` : TITLES[order.status] ?? order.status}>
+        {order.status === "Delivered" ? (
+          <p>If a plant arrived damaged, send us a photo within 24 hours.{contact}</p>
+        ) : (
+          <p>
+            We received your payment of {money(order.total)}. Your plants are going to {order.city}
+            {order.estimatedDelivery && ` and should arrive by ${order.estimatedDelivery}`}.
+          </p>
+        )}
+        {order.courier && order.status !== "Delivered" && (
+          <p>
+            Sent with {order.courier}
+            {order.trackingNumber && `, tracking number ${order.trackingNumber}`}.
+          </p>
+        )}
+        {order.trackingUrl && order.status !== "Delivered" && (
+          <a href={order.trackingUrl} className="btn" rel="noreferrer" target="_blank">
+            Follow the parcel
+          </a>
+        )}
+        {order.refunded > 0 && <p>We refunded {money(order.refunded)} of this order.</p>}
         <p className="text-muted">Save this page&rsquo;s link to check on your order.</p>
       </Message>
     </>

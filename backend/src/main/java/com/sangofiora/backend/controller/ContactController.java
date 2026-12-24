@@ -27,7 +27,7 @@ public class ContactController {
     @PostMapping("/api/contact")
     @ResponseStatus(HttpStatus.CREATED)
     public void send(@Valid @RequestBody Message m) {
-        emails.enquiry(enquiries.save(Enquiry.builder().name(m.name().trim()).email(m.email().trim()).phone(m.phone())
+        emails.enquiry(enquiries.save(Enquiry.builder().name(m.name().trim()).email(m.email().trim()).phone(m.phone() == null || m.phone().isBlank() ? null : m.phone().trim())
                 .subject("Website message").message(m.message().trim()).build()));
     }
 }

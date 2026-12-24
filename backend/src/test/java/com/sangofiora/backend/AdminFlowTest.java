@@ -336,7 +336,7 @@ class AdminFlowTest {
     }
 
     private HttpResponse<String> call(String method, String path, String body, String token) throws Exception {
-        HttpRequest.Builder r = request(path).header("Content-Type", "application/json")
+        HttpRequest.Builder r = request(path).header("Content-Type", "application/json").header("Origin", "https://shop.test")
                 .method(method, body == null ? HttpRequest.BodyPublishers.noBody() : HttpRequest.BodyPublishers.ofString(body));
         if (token != null) r.header("Authorization", "Bearer " + token);
         return http.send(r.build(), HttpResponse.BodyHandlers.ofString());

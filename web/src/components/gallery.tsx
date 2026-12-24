@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Play, X } from "lucide-react";
 import Image from "next/image";
 import { useRef, useState, ViewTransition } from "react";
 import type { Photo } from "@/lib/types";
@@ -9,10 +9,25 @@ export function Gallery({ photos, name, slug }: { photos: Photo[]; name: string;
   const [index, setIndex] = useState(0);
   const zoom = useRef<HTMLDialogElement>(null);
   const photo = photos[index];
+  if (!photo) {
+    return <p className="grid h-[clamp(24rem,74svh,46rem)] w-full place-items-center rounded-[3px] bg-wall text-muted">Photo coming soon</p>;
+  }
   const alt = (i: number) => `${photos[i].alt ?? name}, photo ${i + 1} of ${photos.length}`;
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
+      {photo.kind === "VIDEO" ? (
+        <video
+          key={photo.url}
+          src={photo.url}
+          controls
+          muted
+          autoPlay
+          playsInline
+          aria-label={alt(index)}
+          className="h-[clamp(24rem,74svh,46rem)] w-full rounded-[3px] bg-ink object-contain"
+        />
+      ) : (
       <button
         onClick={() => zoom.current?.showModal()}
         aria-label="Enlarge photo"
@@ -32,17 +47,24 @@ export function Gallery({ photos, name, slug }: { photos: Photo[]; name: string;
           />
         </ViewTransition>
       </button>
+      )}
       {photos.length > 1 && (
         <ul className="scroll-x flex gap-3 p-1">
           {photos.map((ph, i) => (
             <li key={ph.url}>
               <button
                 onClick={() => setIndex(i)}
-                aria-label={`Show photo ${i + 1}`}
+                aria-label={`Show ${ph.kind === "VIDEO" ? "video" : "photo"} ${i + 1}`}
                 aria-pressed={i === index}
                 className="relative block h-24 w-20 overflow-hidden rounded-[3px] bg-wall aria-pressed:outline-2 aria-pressed:outline-oxide"
               >
-                <Image src={ph.url} alt="" fill sizes="5rem" className={ph.cutout ? "object-contain p-1.5" : "object-cover"} />
+                {ph.kind === "VIDEO" ? (
+                  <span className="grid size-full place-items-center bg-ink text-white">
+                    <Play aria-hidden />
+                  </span>
+                ) : (
+                  <Image src={ph.url} alt="" fill sizes="5rem" className={ph.cutout ? "object-contain p-1.5" : "object-cover"} />
+                )}
               </button>
             </li>
           ))}

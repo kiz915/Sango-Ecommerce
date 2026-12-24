@@ -1,4 +1,4 @@
-export type Photo = { url: string; alt: string | null; cutout: boolean };
+export type Photo = { url: string; alt: string | null; cutout: boolean; kind: "IMAGE" | "VIDEO" };
 
 export type Product = {
   slug: string;
@@ -8,11 +8,18 @@ export type Product = {
   size: string;
   potIncluded: boolean;
   price: number;
+  comparePrice: number | null;
   description: string | null;
   stock: number;
   images: Photo[];
+  rating: number | null;
+  reviewCount: number;
   updatedAt: string | null;
 };
+
+export type Review = { name: string; rating: number; body: string; reply: string | null; createdAt: string };
+export type PageLink = { slug: string; title: string };
+export type TextPage = PageLink & { body: string; updatedAt: string | null };
 
 export type Shop = {
   name: string | null;
@@ -55,5 +62,11 @@ export type Order = {
   couponDiscount: number;
   deliveryFee: number;
   total: number;
+  refunded: number;
+  courier: string | null;
+  trackingNumber: string | null;
+  trackingUrl: string | null;
+  /** Slugs of the plants this customer has already reviewed */
+  reviewed: string[];
   items: { name: string; slug: string; image: string; size: string; price: number; qty: number }[];
 };
