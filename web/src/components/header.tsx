@@ -11,7 +11,7 @@ export async function Header() {
   const [products, shop] = await Promise.all([getProducts(), getShop()]);
   const categories = [...new Set(products.map((p) => p.category))].sort();
   return (
-    <header className="bg-wall">
+    <header className="z-30 border-b border-line bg-paper md:sticky md:top-0 md:flex md:h-(--header) md:items-center">
       <div className="page flex flex-wrap items-center gap-x-4 gap-y-2 py-3 md:gap-x-8 md:flex-nowrap">
         <Link href="/" className="shrink-0">
           <Image src={logo} alt={`${shop.name} home`} className="h-11 w-auto" priority />
@@ -41,7 +41,7 @@ export async function Header() {
             name="q"
             type="search"
             placeholder="Search"
-            className="h-11 w-full rounded-[3px] bg-paper pl-3 pr-11 placeholder:text-muted"
+            className="h-11 w-full rounded-[3px] bg-wall pl-3 pr-11 placeholder:text-muted"
           />
           <button aria-label="Search" className="absolute inset-y-0 right-0 grid w-11 place-items-center">
             <Search size={18} aria-hidden />

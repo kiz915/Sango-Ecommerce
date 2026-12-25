@@ -2,7 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import type { PageLink, Product, Review, Shop, TextPage } from "./types";
 
-/** While the site is being built on Railway the private network is not there yet, so the build uses the API's public address. */
+/** With API_URL on a private network, which is not there yet during the build, BUILD_API_URL is the API's public address. */
 const apiUrl = () => (process.env.NEXT_PHASE === "phase-production-build" && process.env.BUILD_API_URL) || process.env.API_URL;
 
 async function get<T>(path: string): Promise<T> {
@@ -55,6 +55,8 @@ export async function getPage(slug: string): Promise<TextPage | null> {
   return known ? get<TextPage>(`/api/pages/${encodeURIComponent(slug)}`) : null;
 }
 
+/** The first photos came with the website (public/photos). Photos added in the admin have a full address. */
 function photoUrl(url: string) {
+  if (url.startsWith("/photos/")) return url;
   return new URL(url, process.env.API_URL).href;
 }

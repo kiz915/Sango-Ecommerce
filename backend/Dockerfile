@@ -13,4 +13,4 @@ COPY --from=build --chown=app:app /app/target/*.jar app.jar
 USER app
 EXPOSE 8080
 # Without a database address the app would run on throwaway demo data, so it must not start
-CMD ["sh", "-c", ": ${SPRING_DATASOURCE_URL:?is not set} && exec java -XX:MaxRAMPercentage=75 -jar app.jar"]
+CMD ["sh", "-c", ": ${SPRING_DATASOURCE_URL:?is not set} && exec java -XX:MaxRAMPercentage=75 $JAVA_OPTS -jar app.jar"]

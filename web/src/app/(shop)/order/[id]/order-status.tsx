@@ -7,6 +7,7 @@ import { ReviewForm } from "./review-form";
 import { clearCart } from "@/lib/cart";
 import { CART_ORDER_KEY } from "@/lib/order";
 import { money, sizeLabel } from "@/lib/plants";
+import { pay } from "@/lib/razorpay";
 import type { Order } from "@/lib/types";
 
 const POLL_MS = 4000;
@@ -127,11 +128,7 @@ function State({ order, shopPhone }: { order: Order; shopPhone: string | null })
     return (
       <Message title="Waiting for your payment">
         <p>If you have just paid, this page updates by itself in a few moments. Do not pay twice.</p>
-        {order.paymentUrl && (
-          <a href={order.paymentUrl} className="btn btn-quiet">
-            I have not paid yet, open the payment page
-          </a>
-        )}
+        {order.payment && <PayNow order={order} />}
       </Message>
     );
   }
@@ -190,6 +187,34 @@ function State({ order, shopPhone }: { order: Order; shopPhone: string | null })
         {order.refunded > 0 && <p>We refunded {money(order.refunded)} of this order.</p>}
         <p className="text-muted">Save this page&rsquo;s link to check on your order.</p>
       </Message>
+    </>
+  );
+}
+
+function PayNow({ order }: { order: Order }) {
+  const [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState("");
+  return (
+    <>
+      <button
+        className="btn btn-quiet"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setProblem("");
+          try {
+            const done = await pay(order);
+            if (done.paid) return; // this page asks for the result by itself
+            if (done.failed) setProblem("The payment did not go through. You can try again.");
+          } catch {
+            setProblem("The payment window could not be opened. Check your connection and try again.");
+          }
+          setBusy(false);
+        }}
+      >
+        {busy ? "Checking your payment" : "I have not paid yet, pay now"}
+      </button>
+      {problem && <p className="text-oxide">{problem}</p>}
     </>
   );
 }

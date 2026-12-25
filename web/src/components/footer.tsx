@@ -3,17 +3,12 @@ import { getPages, getShop } from "@/lib/api";
 
 export async function Footer() {
   const [shop, pages] = await Promise.all([getShop(), getPages()]);
-  const links = [
-    ["/shop", "All plants"],
-    ["/track", "Find your order"],
-    ["/contact", "Contact us"],
-    ...pages.map((p) => [`/${p.slug}`, p.title]),
-  ];
+  const links = [["/shop", "All plants"], ["/track", "Find your order"], ["/contact", "Contact us"], ...pages.map((p) => [`/${p.slug}`, p.title])];
   return (
-    <footer className="mt-24 bg-ink text-white">
+    <footer className="mt-24 bg-night text-cream">
       <div className="page flex flex-col gap-10 py-14 md:flex-row md:justify-between">
         <div className="max-w-sm">
-          <p className="text-2xl font-semibold">{shop.name}</p>
+          <p className="display text-4xl">{shop.name}</p>
           <p className="mt-2 opacity-80">{shop.address}</p>
         </div>
         <ul className="grid gap-x-12 gap-y-1 self-start sm:grid-cols-2">

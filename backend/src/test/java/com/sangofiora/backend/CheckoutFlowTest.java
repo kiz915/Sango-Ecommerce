@@ -33,10 +33,10 @@ class CheckoutFlowTest {
     private static final String SECRET = "test-webhook-secret";
     private static final ObjectMapper JSON = new ObjectMapper();
     private static HttpServer gateway;
-    /** Overrides for the stand-in: link status and amount, or a failure. */
+    /** Overrides for the stand-in: amount paid per Razorpay order, or a failure. */
     private static volatile boolean gatewayDown;
-    private static final Map<String, Long> paidLinks = new ConcurrentHashMap<>();
-    private static final Map<String, JsonNode> createdLinks = new ConcurrentHashMap<>();
+    private static final Map<String, Long> paidOrders = new ConcurrentHashMap<>();
+    private static final Map<String, JsonNode> createdOrders = new ConcurrentHashMap<>();
 
     @LocalServerPort private int port;
     @Autowired private ProductRepository products;
@@ -51,23 +51,22 @@ class CheckoutFlowTest {
     @DynamicPropertySource
     static void gateway(DynamicPropertyRegistry registry) throws Exception {
         gateway = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        gateway.createContext("/v1/payment_links", ex -> {
+        gateway.createContext("/v1/orders", ex -> {
             byte[] in = ex.getRequestBody().readAllBytes();
             String path = ex.getRequestURI().getPath();
             int code = gatewayDown ? 500 : 200;
             String out;
             if (gatewayDown) out = "{\"error\":{\"description\":\"down\"}}";
-            else if (path.endsWith("/payment_links")) {
+            else if (path.endsWith("/orders")) {
                 JsonNode body = JSON.readTree(in);
-                String id = "plink_" + body.path("reference_id").asText();
-                createdLinks.put(id, body);
-                out = "{\"id\":\"" + id + "\",\"short_url\":\"https://rzp.test/" + id + "\"}";
+                String id = "order_" + body.path("receipt").asText();
+                createdOrders.put(id, body);
+                out = "{\"id\":\"" + id + "\"}";
             } else {
-                String id = path.substring(path.lastIndexOf('/') + 1);
-                Long amount = paidLinks.get(id);
-                out = amount == null ? "{\"status\":\"created\"}"
-                        : "{\"status\":\"paid\",\"currency\":\"INR\",\"amount_paid\":" + amount
-                        + ",\"payments\":[{\"payment_id\":\"pay_poll\",\"status\":\"captured\"}]}";
+                String id = path.split("/")[3];
+                Long amount = paidOrders.get(id);
+                String failed = "{\"id\":\"pay_bad\",\"status\":\"failed\",\"amount\":1,\"currency\":\"INR\"}";
+                out = "{\"items\":[" + failed + (amount == null ? "" : ",{\"id\":\"pay_poll\",\"status\":\"captured\",\"currency\":\"INR\",\"amount\":" + amount + "}") + "]}";
             }
             byte[] b = out.getBytes();
             ex.sendResponseHeaders(code, b.length);
@@ -102,14 +101,17 @@ class CheckoutFlowTest {
         assertEquals(1000, order.path("total").asInt());
         assertEquals(1, stock());
 
-        JsonNode link = createdLinks.get("plink_" + order.path("orderId").asText());
-        assertEquals(100000, link.path("amount").asLong());
-        assertEquals("https://shop.test/order/" + order.path("id").asText(), link.path("callback_url").asText());
+        JsonNode sent = createdOrders.get("order_" + order.path("orderId").asText());
+        assertEquals(100000, sent.path("amount").asLong());
+        assertEquals("automatic", sent.path("payment").path("capture").asText());
+        assertEquals("rzp_test_x", order.path("payment").path("key").asText());
+        assertEquals("order_" + order.path("orderId").asText(), order.path("payment").path("razorpayOrderId").asText());
+        assertFalse(order.toString().contains("\"secret\""));
 
         String event = paidEvent(order, 100000);
-        assertEquals(200, webhook(event, sign(event), "evt_" + slug).statusCode());
-        assertEquals(200, webhook(event, sign(event), "evt_" + slug).statusCode());
-        assertEquals(200, webhook(event, sign(event), "evt2_" + slug).statusCode());
+        assertEquals(200, webhook(event, sign(event, SECRET), "evt_" + slug).statusCode());
+        assertEquals(200, webhook(event, sign(event, SECRET), "evt_" + slug).statusCode());
+        assertEquals(200, webhook(event, sign(event, SECRET), "evt2_" + slug).statusCode());
 
         Order saved = load(order);
         assertEquals("Order Placed", saved.getStatus());
@@ -124,15 +126,37 @@ class CheckoutFlowTest {
         String event = paidEvent(order, 59900);
         assertEquals(401, webhook(event, "00", "evt_a").statusCode());
         assertEquals(401, webhook(event, null, "evt_b").statusCode());
-        assertEquals(401, webhook(event + " ", sign(event), "evt_c").statusCode());
+        assertEquals(401, webhook(event + " ", sign(event, SECRET), "evt_c").statusCode());
         assertEquals("Pending Payment", load(order).getStatus());
+    }
+
+    @Test
+    void paymentWindowResultNeedsAValidSignature() throws Exception {
+        JsonNode order = json(place(1, null)), other = json(place(1, null));
+        String rzp = "order_" + order.path("orderId").asText(), otherRzp = "order_" + other.path("orderId").asText();
+        String good = sign(rzp + "|pay_poll", "secret");
+        paidOrders.put(rzp, 59900L);
+
+        assertEquals(400, verify(order, rzp, "pay_poll", "00").statusCode());
+        assertEquals(400, verify(order, rzp, "pay_other", good).statusCode());
+        assertEquals(400, verify(order, rzp, "pay_poll", "").statusCode());
+        assertEquals(400, post("/api/orders/" + order.path("id").asText() + "/payment", "{}").statusCode());
+        assertEquals(400, verify(other, rzp, "pay_poll", good).statusCode(), "a payment for one order cannot pay another");
+        assertEquals("Pending Payment", load(order).getStatus());
+
+        assertEquals("Order Placed", json(verify(order, rzp, "pay_poll", good)).path("status").asText());
+        assertEquals("pay_poll", load(order).getTxnId());
+
+        // Signed, but Razorpay has not taken the money yet
+        JsonNode early = json(verify(other, otherRzp, "pay_x", sign(otherRzp + "|pay_x", "secret")));
+        assertEquals("Pending Payment", early.path("status").asText());
     }
 
     @Test
     void wrongAmountIsNotAccepted() throws Exception {
         JsonNode order = json(place(1, null));
         String event = paidEvent(order, 100);
-        webhook(event, sign(event), "evt_" + slug);
+        webhook(event, sign(event, SECRET), "evt_" + slug);
         assertEquals("Amount mismatch", load(order).getPaymentStatus());
         assertNotEquals("Order Placed", load(order).getStatus());
     }
@@ -141,7 +165,7 @@ class CheckoutFlowTest {
     void orderPageConfirmsWhenWebhookIsLate() throws Exception {
         JsonNode order = json(place(1, null)); // 500 + 99 delivery
         assertEquals("Pending Payment", json(get("/api/orders/" + order.path("id").asText())).path("status").asText());
-        paidLinks.put("plink_" + order.path("orderId").asText(), 59900L);
+        paidOrders.put("order_" + order.path("orderId").asText(), 59900L);
         JsonNode seen = json(get("/api/orders/" + order.path("id").asText()));
         assertEquals("Order Placed", seen.path("status").asText());
         assertFalse(seen.toString().contains("9876543210"));
@@ -170,7 +194,7 @@ class CheckoutFlowTest {
         assertEquals(0, coupons.findByCodeIgnoreCaseAndIsActiveTrue(slug).orElseThrow().getTimesUsed());
 
         String event = paidEvent(order, 135000);
-        webhook(event, sign(event), "evt_" + slug);
+        webhook(event, sign(event, SECRET), "evt_" + slug);
         assertEquals("Refund due", load(order).getPaymentStatus());
         assertEquals("Cancelled", load(order).getStatus());
         assertEquals(3, stock());
@@ -179,7 +203,7 @@ class CheckoutFlowTest {
     @Test
     void expiryJobKeepsAnOrderThatWasPaid() throws Exception {
         JsonNode order = json(place(1, null));
-        paidLinks.put("plink_" + order.path("orderId").asText(), 59900L);
+        paidOrders.put("order_" + order.path("orderId").asText(), 59900L);
         expire(order);
         checkout.releaseExpired();
         assertEquals("Order Placed", load(order).getStatus());
@@ -239,8 +263,13 @@ class CheckoutFlowTest {
     }
 
     private String paidEvent(JsonNode order, long paise) {
-        return "{\"event\":\"payment_link.paid\",\"payload\":{\"payment_link\":{\"entity\":{\"reference_id\":\"" + order.path("orderId").asText()
+        return "{\"event\":\"order.paid\",\"payload\":{\"order\":{\"entity\":{\"receipt\":\"" + order.path("orderId").asText()
                 + "\"}},\"payment\":{\"entity\":{\"id\":\"pay_hook\",\"amount\":" + paise + ",\"currency\":\"INR\"}}}}";
+    }
+
+    private HttpResponse<String> verify(JsonNode order, String razorpayOrder, String payment, String signature) throws Exception {
+        return post("/api/orders/" + order.path("id").asText() + "/payment", JSON.writeValueAsString(Map.of(
+                "razorpay_order_id", razorpayOrder, "razorpay_payment_id", payment, "razorpay_signature", signature)));
     }
 
     private void expire(JsonNode order) {
@@ -253,9 +282,9 @@ class CheckoutFlowTest {
     private int stock() { return products.findBySlug(slug).orElseThrow().getStock(); }
     private JsonNode json(HttpResponse<String> r) throws Exception { assertEquals(200, r.statusCode(), r.body()); return JSON.readTree(r.body()); }
 
-    private static String sign(String body) throws Exception {
+    private static String sign(String body, String secret) throws Exception {
         Mac mac = Mac.getInstance("HmacSHA256");
-        mac.init(new SecretKeySpec(SECRET.getBytes(), "HmacSHA256"));
+        mac.init(new SecretKeySpec(secret.getBytes(), "HmacSHA256"));
         return HexFormat.of().formatHex(mac.doFinal(body.getBytes()));
     }
 

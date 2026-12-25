@@ -1,6 +1,6 @@
 @import "tailwindcss" source("..");
 
-/* Lime-washed wall, red oxide floor (the polished floors of Tamil Nadu homes), and the plants supply the green. */
+/* Sunlit rooms: a wall, window light, a wooden floor and a plant with its shadow. Red oxide is kept for what you can press. */
 @theme {
   --color-*: initial;
   --color-white: #ffffff;
@@ -13,7 +13,12 @@
   --color-oxide: #8a3324;
   --color-oxide-deep: #6d2619;
   --color-leaf: #2b6140;
+  --color-mist: #c9d5d3;
+  --color-night: #16241f;
+  --color-cream: #f4efe2;
+  --color-wood: #80603f;
   --font-sans: var(--font-anek), system-ui, sans-serif;
+  --font-display: var(--font-marcellus), Georgia, serif;
   --container-page: 84rem;
 }
 
@@ -21,8 +26,11 @@
   html {
     background: var(--color-paper);
     color: var(--color-ink);
+    --header: 4.75rem;
     font-family: var(--font-sans);
-    scroll-behavior: smooth;
+    @media (min-width: 48rem) {
+      scroll-padding-top: var(--header);
+    }
   }
   body {
     font-size: 1.0625rem;
@@ -36,6 +44,14 @@
     line-height: 1.08;
     letter-spacing: -0.02em;
     text-wrap: balance;
+  }
+  /* The shop speaks in Marcellus. The admin stays plain. */
+  #main :is(h1, h2):not(.plain),
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-stretch: normal;
+    letter-spacing: -0.01em;
   }
   button,
   summary,
@@ -111,6 +127,15 @@
   }
 }
 
+@utility btn-cream {
+  border-color: var(--color-cream);
+  background: var(--color-cream);
+  color: var(--color-ink);
+  &:hover {
+    background: var(--color-white);
+  }
+}
+
 @utility field {
   width: 100%;
   min-height: 3rem;
@@ -130,6 +155,346 @@
   text-underline-offset: 0.2em;
   &:hover {
     color: var(--color-oxide);
+  }
+}
+
+/* Rooms */
+@layer components {
+  .room {
+    --floor: 16%;
+    --glow: 0.7;
+    position: relative;
+    overflow: clip;
+    background:
+      linear-gradient(to top, transparent calc(var(--floor) - 3%), rgb(0 0 0 / 0.22) var(--floor), transparent 0),
+      linear-gradient(to top, var(--color-wood) var(--floor), var(--wall, var(--color-mist)) 0);
+  }
+  /* The soft panes are a small picture. Drawing them with blur or masks made scrolling slow. */
+  .sun {
+    position: absolute;
+    top: -12%;
+    left: 50%;
+    width: clamp(15rem, 44%, 36rem);
+    height: 88%;
+    opacity: var(--glow);
+    transform: translateX(-75%) skewX(22deg);
+    pointer-events: none;
+    background: url("/sunlight.webp") center / 100% 100% no-repeat;
+  }
+  .standing {
+    position: absolute;
+    bottom: calc(var(--floor) * 0.4);
+    & img {
+      width: auto;
+      max-width: none;
+      height: 100%;
+    }
+    & > .cast {
+      position: absolute;
+      inset: 0;
+      opacity: 0.26;
+      /* A tiny copy of the photo, stretched, is already soft */
+      & > img {
+        filter: brightness(0);
+      }
+      transform-origin: 50% 100%;
+      transform: translateX(3%) skewX(-32deg);
+    }
+  }
+  /* The bar must not cover the end of the footer */
+  body:has(.buy-bar) footer {
+    padding-bottom: 4.5rem;
+  }
+  .placed {
+    animation: placed 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    transform-origin: bottom;
+  }
+  /* Home page: one day in a room */
+  .day-stage {
+    height: min(44rem, 88svh);
+  }
+  .day-noon,
+  .day-night,
+  .day-dim {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .day-noon {
+    background: linear-gradient(to top, #a98055 var(--floor), #ebdfc4 0);
+  }
+  .day-night {
+    background: linear-gradient(to top, #2a221b var(--floor), var(--color-night) 0);
+  }
+  .day-dim {
+    background: #0b1712;
+  }
+  .day-line,
+  .day-offer {
+    display: none;
+  }
+}
+
+/* Light that follows the scroll position, with no script */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .sunlit {
+      view-timeline: --room block;
+      & > .sun,
+      & > .standing > .cast {
+        animation: sun-drift linear both;
+        animation-timeline: --room;
+      }
+      & > .standing > .cast {
+        animation-name: shadow-drift;
+      }
+    }
+    .day {
+      height: 330svh;
+      view-timeline: --day block;
+    }
+    .day-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      @media (min-width: 48rem) {
+        top: var(--header);
+        height: calc(100svh - var(--header));
+      }
+      & > :is(.day-noon, .day-night, .day-dim, .sun),
+      & > .standing > .cast,
+      & :is(.day-morning, .day-line, .day-offer) {
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-duration: auto;
+        animation-timeline: --day;
+        animation-range: contain 0% contain 96%;
+      }
+      & > .day-noon {
+        animation-name: day-noon;
+      }
+      & > .day-night {
+        animation-name: day-night;
+      }
+      & > .day-dim {
+        animation-name: day-dim;
+      }
+      & > .sun {
+        animation-name: day-sun;
+      }
+      & > .standing > .cast {
+        animation-name: day-shadow;
+      }
+      & .day-morning {
+        animation-name: day-first, day-first-seen;
+      }
+      & .day-line {
+        display: block;
+        position: absolute;
+        top: clamp(2rem, 8svh, 4rem);
+        font-family: var(--font-display);
+        font-size: clamp(3.25rem, 8.5vw, 7.5rem);
+        line-height: 0.98;
+        max-width: 8ch;
+      }
+      & .day-second {
+        animation-name: day-second, day-second-seen;
+      }
+      & .day-third {
+        color: var(--color-cream);
+        animation-name: day-third, day-third-seen;
+      }
+      & .day-offer {
+        display: block;
+        position: absolute;
+        bottom: calc(var(--floor) + 1.5rem);
+        color: var(--color-cream);
+        animation-name: day-offer, day-offer-seen;
+        @media (min-width: 64rem) {
+          right: clamp(1rem, 4vw, 2.5rem);
+          text-align: right;
+        }
+      }
+    }
+  }
+}
+@keyframes sun-drift {
+  from {
+    transform: translateX(-95%) skewX(28deg);
+  }
+  to {
+    transform: translateX(5%) skewX(-22deg);
+  }
+}
+@keyframes shadow-drift {
+  from {
+    transform: translateX(4%) skewX(-38deg);
+  }
+  to {
+    transform: translateX(-3%) skewX(26deg);
+  }
+}
+@keyframes day-noon {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  45%,
+  60% {
+    opacity: 1;
+  }
+}
+@keyframes day-night {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  80%,
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes day-dim {
+  0%,
+  50% {
+    opacity: 0;
+  }
+  80%,
+  100% {
+    opacity: 0.22;
+  }
+}
+@keyframes day-sun {
+  0% {
+    transform: translateX(-75%) skewX(24deg);
+    opacity: 0.62;
+  }
+  50% {
+    transform: translateX(-50%) skewX(0deg);
+    opacity: 0.8;
+  }
+  100% {
+    transform: translateX(0%) skewX(-26deg);
+    opacity: 0.1;
+  }
+}
+@keyframes day-shadow {
+  0% {
+    transform: translateX(3%) skewX(-34deg);
+    opacity: 0.26;
+  }
+  50% {
+    transform: translateX(1%) skewX(-4deg) scaleY(0.84);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translateX(-3%) skewX(30deg);
+    opacity: 0.5;
+  }
+}
+/* Being clickable changes on its own timeline, so the movement itself stays on the graphics chip */
+@keyframes day-first {
+  0%,
+  22% {
+    transform: none;
+    opacity: 1;
+  }
+  32%,
+  100% {
+    transform: translateY(-2.5rem);
+    opacity: 0;
+  }
+}
+@keyframes day-first-seen {
+  0%,
+  22% {
+    visibility: visible;
+  }
+  32%,
+  100% {
+    visibility: hidden;
+  }
+}
+@keyframes day-second {
+  0%,
+  32% {
+    transform: translateY(2.5rem);
+    opacity: 0;
+  }
+  42%,
+  56% {
+    transform: none;
+    opacity: 1;
+  }
+  66%,
+  100% {
+    transform: translateY(-2.5rem);
+    opacity: 0;
+  }
+}
+@keyframes day-second-seen {
+  0%,
+  32% {
+    visibility: hidden;
+  }
+  42%,
+  56% {
+    visibility: visible;
+  }
+  66%,
+  100% {
+    visibility: hidden;
+  }
+}
+@keyframes day-third {
+  0%,
+  68% {
+    transform: translateY(2.5rem);
+    opacity: 0;
+  }
+  80%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes day-third-seen {
+  0%,
+  68% {
+    visibility: hidden;
+  }
+  80%,
+  100% {
+    visibility: visible;
+  }
+}
+@keyframes day-offer {
+  0%,
+  78% {
+    transform: translateY(1.5rem);
+    opacity: 0;
+  }
+  90%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes day-offer-seen {
+  0%,
+  78% {
+    visibility: hidden;
+  }
+  90%,
+  100% {
+    visibility: visible;
+  }
+}
+@keyframes placed {
+  from {
+    scale: 1 0.3;
+    opacity: 0;
   }
 }
 
@@ -178,6 +543,13 @@
       translate: 100%;
     }
   }
+}
+/* The clicked photo glides into place. Fading two copies over each other made it flash. */
+::view-transition-old(.morph) {
+  display: none;
+}
+::view-transition-new(.morph) {
+  animation: none;
 }
 ::view-transition-group(.morph) {
   animation-duration: 380ms;

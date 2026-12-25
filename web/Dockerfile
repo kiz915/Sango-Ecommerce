@@ -4,11 +4,11 @@ COPY package.json package-lock.json ./
 RUN npm ci
 
 FROM deps AS build
-# Railway passes a service's variables to the build when they are named here
+# The hosting passes a service's variables to the build when they are named here
 ARG API_URL BUILD_API_URL SITE_URL SUPABASE_URL IMAGE_HOSTS
 ENV API_URL=$API_URL BUILD_API_URL=$BUILD_API_URL SITE_URL=$SITE_URL SUPABASE_URL=$SUPABASE_URL IMAGE_HOSTS=$IMAGE_HOSTS NEXT_TELEMETRY_DISABLED=1
 COPY . .
-RUN for v in API_URL BUILD_API_URL SITE_URL SUPABASE_URL; do printenv $v | grep -q . || { echo "Set $v for this service"; exit 1; }; done
+RUN for v in API_URL SITE_URL SUPABASE_URL; do printenv $v | grep -q . || { echo "Set $v for this service"; exit 1; }; done
 RUN npm run build && npm prune --omit=dev
 
 FROM node:24-slim

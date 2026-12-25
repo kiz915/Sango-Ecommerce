@@ -1,13 +1,13 @@
 import Link from "next/link";
+import { PageHead } from "./room";
 
 export function Missing() {
   return (
-    <div className="page flex min-h-[50dvh] flex-col items-start gap-5 pt-16">
-      <h1 className="text-5xl">This page is not here</h1>
-      <p className="text-lg">The plant may have been removed, or the link is wrong.</p>
-      <Link href="/shop" className="btn">
+    <PageHead title="This page is not here">
+      <p>The plant may have been removed, or the link is wrong.</p>
+      <Link href="/shop" className="btn mt-6">
         Browse plants
       </Link>
-    </div>
+    </PageHead>
   );
 }

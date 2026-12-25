@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BuyBar } from "@/components/buy-bar";
 import { BuyBox } from "@/components/buy-box";
 import { Gallery } from "@/components/gallery";
 import { ProductGrid } from "@/components/product-card";
@@ -35,9 +36,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
   const p = products.find((x) => x.slug === slug);
   if (!p) notFound();
 
-  const sizes = products
-    .filter((x) => x.name === p.name)
-    .sort((a, b) => (heightOf(a) ?? 0) - (heightOf(b) ?? 0));
+  const sizes = products.filter((x) => x.name === p.name).sort((a, b) => (heightOf(a) ?? 0) - (heightOf(b) ?? 0));
   const reviews = p.reviewCount > 0 ? await getReviews(slug) : [];
   const more = related(products, p, 4);
   const height = heightOf(p);
@@ -66,7 +65,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
         <div className="grid gap-x-16 gap-y-8 lg:grid-cols-[1.25fr_1fr]">
           <Gallery photos={p.images} name={titleOf(p)} slug={p.slug} />
           <div className="lg:pt-6">
-            <h1 className="text-[clamp(2.25rem,4vw,3.5rem)]">{titleOf(p)}</h1>
+            <h1 className="text-[clamp(2.75rem,5vw,4.75rem)]">{titleOf(p)}</h1>
             {p.rating !== null && (
               <a href="#reviews" className="mt-3 inline-block hover:text-oxide">
                 <Stars rating={p.rating} /> {p.rating.toFixed(1)} from {plural(p.reviewCount, "review")}
@@ -80,7 +79,7 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
             {sizes.length > 1 && (
               <div className="mt-7">
-                <h2 className="text-base">Choose a size</h2>
+                <h2 className="plain text-base">Choose a size</h2>
                 <ul className="mt-3 flex flex-wrap gap-2">
                   {sizes.map((s) => (
                     <li key={s.slug}>
@@ -133,10 +132,12 @@ export default async function ProductPage({ params }: PageProps<"/products/[slug
 
       {more.length > 0 && (
         <section className="page pt-20">
-          <h2 className="mb-8 text-4xl">Close to this height</h2>
+          <h2 className="mb-8 text-5xl">Close to this height</h2>
           <ProductGrid products={more} morph={false} />
         </section>
       )}
+
+      {p.stock > 0 && <BuyBar name={titleOf(p)} price={money(p.price)} />}
     </>
   );
 }
@@ -158,7 +159,7 @@ function jsonLd(p: Product, reviews: Review[]) {
       name: `Artificial ${titleOf(p)}, ${sizeLabel(p.size)}`,
       sku: p.slug,
       description: p.description || undefined,
-      image: photosOf(p),
+      image: photosOf(p).map((url) => new URL(url, site).href),
       category: p.category,
       offers: {
         "@type": "Offer",
@@ -168,7 +169,11 @@ function jsonLd(p: Product, reviews: Review[]) {
         url: `${site}/products/${p.slug}`,
       },
       ...(p.rating !== null && {
-        aggregateRating: { "@type": "AggregateRating", ratingValue: p.rating, reviewCount: p.reviewCount },
+        aggregateRating: {
+          "@type": "AggregateRating",
+          ratingValue: p.rating,
+          reviewCount: p.reviewCount,
+        },
         review: reviews.slice(0, 10).map((r) => ({
           "@type": "Review",
           author: { "@type": "Person", name: r.name },
@@ -181,7 +186,12 @@ function jsonLd(p: Product, reviews: Review[]) {
     {
       "@context": "https://schema.org",
       "@type": "BreadcrumbList",
-      itemListElement: crumbs.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: site + path })),
+      itemListElement: crumbs.map(([name, path], i) => ({
+        "@type": "ListItem",
+        position: i + 1,
+        name,
+        item: site + path,
+      })),
     },
   ]).replace(/</g, "\\u003c");
 }

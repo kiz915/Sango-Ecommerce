@@ -1,0 +1,77 @@
+<!doctype html>
+<!-- Draws web/public/sofa.webp: a sofa 85 cm high and 220 cm wide, seen from the front. To draw it again, open this file in a browser and run draw(1560, 600) in the console. -->
+<canvas id="c"></canvas>
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+uniform vec2 res, off; out vec4 o;
+float h3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float noise(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+ return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+mat2 R(float a){float c=cos(a),s=sin(a);return mat2(c,-s,s,c);}
+float box(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float smin(float a,float b,float k){float h=max(k-abs(a-b),0.)/k;return min(a,b)-h*h*k*.25;}
+// A stuffed cushion: a rounded box that swells towards the middle of its faces
+float cushion(vec3 p,vec3 b,float r,vec3 puff){vec3 q=clamp(p/b,-1.,1.);vec3 k=1.-q*q;
+ vec3 g=b+puff*vec3(k.y*k.z,k.x*k.z,k.x*k.y);return box(p,g,r)*.8;}
+float pillow(vec3 p,float a,float t){vec2 q=clamp(p.xy/a,-1.,1.);float k=(1.-pow(abs(q.x),2.6))*(1.-pow(abs(q.y),2.6));
+ float w=a*(1.-.07*(1.-pow(abs(q.x),2.))*pow(abs(q.y),4.)-.0);
+ vec2 e=abs(p.xy)-vec2(a*(1.-.09*(1.-q.y*q.y)),a*(1.-.09*(1.-q.x*q.x)));
+ float d2=length(max(e,0.))+min(max(e.x,e.y),0.);float th=.012+t*pow(max(k,0.),.5);
+ return (length(max(vec2(d2,abs(p.z)-th),0.))+min(max(d2,abs(p.z)-th),0.)-.008)*.55;}
+float leg(vec3 p){float t=clamp((p.y)/.17,0.,1.);float r=mix(.014,.026,t);return max(length(p.xz)-r,abs(p.y-.085)-.085)*.9;}
+vec2 u(vec2 a,vec2 b){return a.x<b.x?a:b;}
+vec2 map(vec3 p){
+ vec3 s=vec3(abs(p.x),p.yz);vec2 d=vec2(1e3,0);
+ d=u(d,vec2(box(s-vec3(0,.225,-.01),vec3(1.0,.065,.42),.035),1));
+ d=u(d,vec2(box(s-vec3(0,.50,-.37),vec3(1.0,.30,.085),.075),1));
+ vec3 a=s-vec3(.985,.375,.0);a.x-=.02*smoothstep(-.1,.25,a.y);
+ d=u(d,vec2(cushion(a,vec3(.105,.225,.435),.095,vec3(.012,.012,.012)),1));
+ d=u(d,vec2(cushion(s-vec3(.437,.385,.035),vec3(.434,.085,.405),.065,vec3(.0,.028,.02)),2));
+ vec3 b=s-vec3(.437,.645,-.205);b.yz*=R(-.2);
+ d=u(d,vec2(cushion(b,vec3(.430,.205,.085),.08,vec3(.0,.02,.055)),2));
+ vec3 q=p-vec3(-.69,.65,.03);q.yz*=R(-.33);q.xy*=R(.12);q.xz*=R(.22);d=u(d,vec2(pillow(q,.212,.082),4));
+ q=p-vec3(.67,.65,.04);q.yz*=R(-.33);q.xy*=R(-.1);q.xz*=R(-.24);d=u(d,vec2(pillow(q,.212,.082),5));
+ q=p-vec3(.40,.60,.13);q.yz*=R(-.36);q.xy*=R(.07);q.y*=1.42;q.xz*=R(-.05);d=u(d,vec2(pillow(q,.20,.06)*.7,6));
+ q=vec3(s.x-.90-.0*s.y,s.y,abs(s.z)-.335);q.x+=(.17-s.y)*-.12;q.z+=(.17-s.y)*-.1;d=u(d,vec2(leg(q),3));
+ return d;}
+float fabric(vec3 p,float m){if(m>2.5&&m<3.5)return 0.;float w=noise(p*170.)*.6+noise(p*330.)*.4;float c=noise(p*7.);return (m<3.?.0009:.0004)*w+(m<3.?.0045:.002)*c;}
+vec3 nrm(vec3 p,float m){vec2 e=vec2(.0012,0);float d=map(p).x-fabric(p,m);
+ return normalize(vec3(map(p+e.xyy).x-fabric(p+e.xyy,m)-d,map(p+e.yxy).x-fabric(p+e.yxy,m)-d,map(p+e.yyx).x-fabric(p+e.yyx,m)-d));}
+float shade(vec3 p,vec3 l,float k){float r=1.,t=.02;for(int i=0;i<48;i++){float d=map(p+l*t).x;r=min(r,k*d/t);t+=clamp(d,.012,.12);if(r<.003||t>2.6)break;}r=clamp(r,0.,1.);return r*r*(3.-2.*r);}
+float ao(vec3 p,vec3 n){float s=0.,w=1.;for(int i=1;i<=6;i++){float h=.035*float(i)*float(i)*.42;s+=(h-map(p+n*h).x)*w;w*=.62;}return clamp(1.-2.3*s,0.,1.);}
+vec3 base(float m){if(m<1.5)return vec3(.80,.735,.635);if(m<2.5)return vec3(.84,.78,.685);if(m<3.5)return vec3(.24,.125,.06);if(m<4.5)return vec3(.085,.17,.115);if(m<5.5)return vec3(.62,.36,.12);return vec3(.50,.17,.095);}
+vec4 ray(vec2 f){
+ // One centimetre is the same number of pixels everywhere on the front of the sofa
+ vec2 uv=(f-vec2(res.x*.5,0.))/res.y;vec3 ro=vec3(0,1.55,8.);vec3 tgt=vec3(uv.x*1.0,uv.y*1.0-.045,.42);vec3 rd=normalize(tgt-ro);
+ vec3 L=normalize(vec3(-.55,.85,.75)),F=normalize(vec3(.8,.35,.6));
+ float t=6.4;vec2 h;bool hit=false;for(int i=0;i<320;i++){h=map(ro+rd*t);if(h.x<.0006){hit=true;break;}t+=h.x*.9;if(t>10.)break;}if(h.x<.02&&t<10.)hit=true;
+ if(!hit){float g=-ro.y/rd.y;if(rd.y<0.){vec3 p=ro+rd*g;if(p.z>1.6||p.z<-3.)return vec4(0);
+   float a=0.;for(int i=1;i<=7;i++){float q=.05*float(i);a+=max(q-map(p+vec3(0,q,0)).x,0.)/q;}a/=7.;
+   float s=1.-shade(p+vec3(0,.002,0),normalize(vec3(-.25,1.2,.45)),5.);return vec4(0,0,0,clamp(a*.62+s*.20,0.,.72)*.72*smoothstep(1.05,.45,p.z)*smoothstep(1.24,1.02,abs(p.x)));}return vec4(0);}
+ vec3 p=ro+rd*t;float m=h.y;vec3 n=nrm(p,m);float A=ao(p,n);float S=shade(p+n*.004,L,9.);
+ vec3 c=base(m);if(m<2.5||m>3.5){float w=noise(p*260.);c*=.92+.16*w;c*=.96+.08*noise(p*5.);}else{c*=.75+.5*noise(vec3(p.x*60.,p.y*7.,p.z*60.));}
+ float wrap=clamp((dot(n,L)+.22)/1.22,0.,1.);
+ vec3 lit=vec3(1.22,1.10,.93)*1.12*wrap*mix(S,1.,.10);
+ lit+=vec3(.62,.70,.78)*.50*(.55+.45*n.y)*A;lit+=vec3(1.,.93,.84)*.22*clamp(dot(n,F),0.,1.)*A;lit+=vec3(.55,.36,.22)*.20*clamp(-n.y,0.,1.)*A;
+ float fr=pow(1.-clamp(dot(n,-rd),0.,1.),3.);c=c*lit*mix(.62,1.,A)+(m>3.5||m<2.5?fr*.16*mix(c,vec3(1),.35)*A:vec3(0));
+ if(m>2.5&&m<3.5)c+=pow(clamp(dot(n,normalize(L-rd)),0.,1.),40.)*.12;
+ c=c*(1.+c*.12)/(1.+c*.32);c=pow(clamp(c,0.,1.),vec3(1./2.2));return vec4(c,1);}
+void main(){vec2 f=gl_FragCoord.xy+off;vec4 s=vec4(0);for(int i=0;i<3;i++)for(int j=0;j<3;j++){vec4 r=ray(f+(vec2(i,j)+.5)/3.-.5);s+=vec4(r.rgb*r.a,r.a);}s/=9.;o=s;}
+</script>
+<script>
+// Drawn in small tiles so that no single step is long
+window.draw = async (W, H, T = 200) => {
+  const c = document.getElementById("c"); c.width = c.height = T;
+  const g = c.getContext("webgl2", { premultipliedAlpha: true, preserveDrawingBuffer: true });
+  const sh = (t, s) => { const x = g.createShader(t); g.shaderSource(x, s); g.compileShader(x); if (!g.getShaderParameter(x, g.COMPILE_STATUS)) throw g.getShaderInfoLog(x); return x; };
+  const p = g.createProgram(); g.attachShader(p, sh(g.VERTEX_SHADER, "#version 300 es\nvoid main(){vec2 v=vec2(gl_VertexID&1,gl_VertexID>>1)*4.-1.;gl_Position=vec4(v,0,1);}"));
+  g.attachShader(p, sh(g.FRAGMENT_SHADER, document.getElementById("fs").textContent)); g.linkProgram(p); g.useProgram(p);
+  const out = document.createElement("canvas"); out.width = W; out.height = H; const x = out.getContext("2d");
+  g.uniform2f(g.getUniformLocation(p, "res"), W, H); g.viewport(0, 0, T, T);
+  for (let j = 0; j < H; j += T) for (let i = 0; i < W; i += T) {
+    g.uniform2f(g.getUniformLocation(p, "off"), i, j); g.clearColor(0, 0, 0, 0); g.clear(g.COLOR_BUFFER_BIT); g.drawArrays(g.TRIANGLES, 0, 3); g.finish();
+    x.drawImage(c, i, H - j - T);
+  }
+  return out.toDataURL("image/webp", 0.9);
+};
+</script>

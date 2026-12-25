@@ -1,5 +1,6 @@
 package com.sangofiora.backend.controller;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sangofiora.backend.dto.*;
@@ -39,6 +40,11 @@ public class CheckoutController {
     public record NewReview(@NotBlank String slug, @NotNull(message = "Choose 1 to 5 stars") @Min(1) @Max(5) Integer rating,
                             @Size(max = 2000, message = "Keep it under 2000 letters") String body) {}
 
+    /** Exactly what Razorpay's window hands to the browser. */
+    public record Paid(@JsonProperty("razorpay_order_id") @NotBlank String razorpayOrderId,
+                       @JsonProperty("razorpay_payment_id") @NotBlank String paymentId,
+                       @JsonProperty("razorpay_signature") @NotBlank String signature) {}
+
     private final ObjectMapper json = new ObjectMapper();
 
     @PostMapping("/checkout/quote")
@@ -48,13 +54,18 @@ public class CheckoutController {
 
     @PostMapping("/checkout")
     public OrderView checkout(@Valid @RequestBody CheckoutRequest request, @AuthenticationPrincipal UserPrincipal user) {
-        return OrderView.of(checkout.checkout(request, user == null ? null : user.getId()), List.of());
+        return OrderView.of(checkout.checkout(request, user == null ? null : user.getId()), List.of(), razorpay.keyId());
     }
 
     /** The id is a random UUID, not the short order number, so other people's orders cannot be guessed. */
     @GetMapping("/orders/{id}")
     public OrderView order(@PathVariable UUID id) {
-        return OrderView.of(checkout.refresh(id), reviews.reviewedSlugs(id));
+        return OrderView.of(checkout.refresh(id), reviews.reviewedSlugs(id), razorpay.keyId());
+    }
+
+    @PostMapping("/orders/{id}/payment")
+    public OrderView verifyPayment(@PathVariable UUID id, @Valid @RequestBody Paid p) {
+        return OrderView.of(checkout.verify(id, p.razorpayOrderId(), p.paymentId(), p.signature()), reviews.reviewedSlugs(id), razorpay.keyId());
     }
 
     /** For customers who lost their link. Both the order number and the phone must match. */
@@ -77,10 +88,10 @@ public class CheckoutController {
 
         JsonNode event = json.readTree(body);
         String type = event.path("event").asText();
-        if (!"payment_link.paid".equals(type)) return ResponseEntity.ok().build();
+        if (!"order.paid".equals(type)) return ResponseEntity.ok().build();
 
         JsonNode payment = event.at("/payload/payment/entity");
-        String orderId = event.at("/payload/payment_link/entity/reference_id").asText();
+        String orderId = event.at("/payload/order/entity/receipt").asText();
         String paymentId = payment.path("id").asText();
         try {
             orders.handlePaidEvent(eventId == null ? type + ":" + paymentId : eventId, type, orderId,

@@ -81,6 +81,13 @@ export function lineUp(all: Product[], count: number) {
   return pool.filter((p) => chosen.has(p));
 }
 
+/** The plant that opens the home page: the most expensive one that is tall but still fits any room. */
+export function showpiece(all: Product[]): Product | undefined {
+  const tall = all.filter((p) => p.stock > 0 && p.images[0]?.cutout && heightOf(p));
+  const fits = tall.filter((p) => heightOf(p)! >= 150 && heightOf(p)! <= 200);
+  return (fits.length > 0 ? fits : tall).sort((a, b) => b.price - a.price)[0];
+}
+
 export function related(all: Product[], p: Product, count: number) {
   const h = heightOf(p) ?? 0;
   return all

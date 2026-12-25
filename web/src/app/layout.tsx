@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
-import { Anek_Latin } from "next/font/google";
+import { Anek_Latin, Marcellus } from "next/font/google";
 import { getShop } from "@/lib/api";
 import "./globals.css";
 
 const anek = Anek_Latin({ variable: "--font-anek", subsets: ["latin"], axes: ["wdth"] });
+const marcellus = Marcellus({ variable: "--font-marcellus", weight: "400", subsets: ["latin"] });
 
 export async function generateMetadata(): Promise<Metadata> {
   const shop = await getShop();
@@ -16,10 +17,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en-IN" className={`${anek.variable} antialiased`}>
-      <body className="flex min-h-dvh flex-col">
-        {children}
-      </body>
+    <html lang="en-IN" className={`${anek.variable} ${marcellus.variable} antialiased`}>
+      <body className="flex min-h-dvh flex-col">{children}</body>
     </html>
   );
 }

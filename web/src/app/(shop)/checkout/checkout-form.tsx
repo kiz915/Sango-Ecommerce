@@ -7,14 +7,46 @@ import { type Errors, Field, FieldError, indianMobile, invalid } from "@/compone
 import { useCart, useQuote } from "@/lib/cart";
 import { CART_ORDER_KEY } from "@/lib/order";
 import { money, sizeLabel } from "@/lib/plants";
+import { loadRazorpay, pay } from "@/lib/razorpay";
 import type { CartItem, Order } from "@/lib/types";
 
 const STATES = [
-  "Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Pradesh", "Assam", "Bihar", "Chandigarh", "Chhattisgarh",
-  "Dadra and Nagar Haveli and Daman and Diu", "Delhi", "Goa", "Gujarat", "Haryana", "Himachal Pradesh",
-  "Jammu and Kashmir", "Jharkhand", "Karnataka", "Kerala", "Ladakh", "Lakshadweep", "Madhya Pradesh", "Maharashtra",
-  "Manipur", "Meghalaya", "Mizoram", "Nagaland", "Odisha", "Puducherry", "Punjab", "Rajasthan", "Sikkim", "Tamil Nadu",
-  "Telangana", "Tripura", "Uttar Pradesh", "Uttarakhand", "West Bengal",
+  "Andaman and Nicobar Islands",
+  "Andhra Pradesh",
+  "Arunachal Pradesh",
+  "Assam",
+  "Bihar",
+  "Chandigarh",
+  "Chhattisgarh",
+  "Dadra and Nagar Haveli and Daman and Diu",
+  "Delhi",
+  "Goa",
+  "Gujarat",
+  "Haryana",
+  "Himachal Pradesh",
+  "Jammu and Kashmir",
+  "Jharkhand",
+  "Karnataka",
+  "Kerala",
+  "Ladakh",
+  "Lakshadweep",
+  "Madhya Pradesh",
+  "Maharashtra",
+  "Manipur",
+  "Meghalaya",
+  "Mizoram",
+  "Nagaland",
+  "Odisha",
+  "Puducherry",
+  "Punjab",
+  "Rajasthan",
+  "Sikkim",
+  "Tamil Nadu",
+  "Telangana",
+  "Tripura",
+  "Uttar Pradesh",
+  "Uttarakhand",
+  "West Bengal",
 ];
 const TRY_KEY = "sf-checkout";
 
@@ -34,11 +66,8 @@ export function CheckoutForm() {
   const [sending, setSending] = useState(false);
   const { quote, failed } = useQuote(items, coupon, email);
 
-  // Coming back from the payment page can restore this page exactly as it was left, with the button disabled
   useEffect(() => {
-    const wake = () => setSending(false);
-    window.addEventListener("pageshow", wake);
-    return () => window.removeEventListener("pageshow", wake);
+    loadRazorpay().catch(() => {}); // tried again when the customer pays
   }, []);
 
   if (items.length === 0) {
@@ -74,15 +103,26 @@ export function CheckoutForm() {
       if (result.order?.status === "Cancelled") result = await placeOrder(body, true);
       if (result.order) {
         if (!buy) sessionStorage.setItem(CART_ORDER_KEY, result.order.id);
-        if (result.order.paymentUrl) window.location.assign(result.order.paymentUrl);
-        else router.push(`/order/${result.order.id}`);
-        return; // stays disabled while the payment page opens
+        const done = result.order.payment
+          ? await pay(result.order, { name: details.name, email: details.email, contact: `+91${body.phone}` })
+          : { paid: true, failed: false };
+        if (done.paid) {
+          router.push(`/order/${result.order.id}`);
+          return; // stays disabled while the order page opens
+        }
+        setErrors({
+          form: `${done.failed ? "The payment did not go through." : "You closed the payment window before paying."} Your plants are kept for a short time. Press the button to try again.`,
+        });
+        setSending(false);
+        return;
       }
       setErrors(result.errors);
       const first = [...form.elements].find((el) => (el as HTMLInputElement).name in result.errors) as HTMLElement | undefined;
       first?.focus();
     } catch {
-      setErrors({ form: "We could not reach the shop. Check your connection and try again. You have not been charged." });
+      setErrors({
+        form: "We could not reach the shop. Check your connection and try again. You have not been charged.",
+      });
     }
     setSending(false);
   }
@@ -127,14 +167,14 @@ export function CheckoutForm() {
             </p>
           )}
           <button className="btn w-full text-lg" disabled={sending || !quote || quote.total <= 0 || missing || Boolean(short)}>
-            {sending ? "Opening the payment page" : quote ? `Proceed to payment, ${money(quote.total)}` : "Proceed to payment"}
+            {sending ? "Opening the payment window" : quote ? `Proceed to payment, ${money(quote.total)}` : "Proceed to payment"}
           </button>
-          <p className="text-muted">You will pay by UPI, card or net banking on Razorpay&rsquo;s page, then come back here.</p>
+          <p className="text-muted">You will pay by UPI, card or net banking in Razorpay&rsquo;s secure window.</p>
         </div>
       </form>
 
-      <section aria-labelledby="summary" className="self-start bg-wall p-6 lg:sticky lg:top-6 lg:p-8">
-        <h2 id="summary" className="text-2xl">
+      <section aria-labelledby="summary" className="self-start bg-wall p-6 lg:sticky lg:top-[calc(var(--header)+1.5rem)] lg:p-8">
+        <h2 id="summary" className="plain text-2xl">
           Your order
         </h2>
         {failed && (
@@ -153,9 +193,7 @@ export function CheckoutForm() {
                       {sizeLabel(l.size)}, quantity {l.qty}
                     </p>
                     {l.available < l.qty && (
-                      <p className="text-oxide">
-                        {l.available === 0 ? "Sold out." : `Only ${l.available} left.`} Change the quantity to continue.
-                      </p>
+                      <p className="text-oxide">{l.available === 0 ? "Sold out." : `Only ${l.available} left.`} Change the quantity to continue.</p>
                     )}
                   </div>
                   <p className="tabular-nums">{money(l.price * l.qty)}</p>
@@ -212,18 +250,31 @@ async function placeOrder(body: object, fresh: boolean): Promise<{ order?: Order
   const res = await fetch("/api/checkout", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ ...body, idempotencyKey: keyFor(JSON.stringify(body), fresh) }),
+    body: JSON.stringify({
+      ...body,
+      idempotencyKey: keyFor(JSON.stringify(body), fresh),
+    }),
   });
   const data = await res.json().catch(() => ({}));
   if (res.ok) return { order: data, errors: {} };
   if (data.errors) return { errors: data.errors };
-  if (res.status === 429) return { errors: { form: "Too many tries. Wait a minute, then try again." } };
-  return { errors: { form: data.error ?? "Your order could not be placed. You have not been charged. Try again." } };
+  if (res.status === 429)
+    return {
+      errors: { form: "Too many tries. Wait a minute, then try again." },
+    };
+  return {
+    errors: {
+      form: data.error ?? "Your order could not be placed. You have not been charged. Try again.",
+    },
+  };
 }
 
 /** One key per exact order, so a double click or a retry can never create it twice. */
 function keyFor(body: string, fresh: boolean) {
-  const saved = JSON.parse(sessionStorage.getItem(TRY_KEY) ?? "{}") as { body?: string; key?: string };
+  const saved = JSON.parse(sessionStorage.getItem(TRY_KEY) ?? "{}") as {
+    body?: string;
+    key?: string;
+  };
   if (!fresh && saved.body === body && saved.key) return saved.key;
   const key = crypto.randomUUID();
   sessionStorage.setItem(TRY_KEY, JSON.stringify({ body, key }));

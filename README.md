@@ -37,9 +37,9 @@ cd web && npx tsc --noEmit && npx eslint src
 
 ## How a payment works
 
-1. The checkout sends the cart to the API, which works out the price itself, reserves the stock and makes a Razorpay payment link.
-2. The customer pays on Razorpay's page and returns to the order page.
-3. The order is confirmed when Razorpay says it is paid: by the signed webhook, or when the order page asks.
+1. The checkout sends the cart to the API, which works out the price itself, reserves the stock and makes a Razorpay order.
+2. The customer pays in Razorpay's window on top of the checkout. The API checks the signature of the result.
+3. The order is confirmed when Razorpay says it is paid: after that check, by the signed webhook, or when the order page asks.
 4. Unpaid orders are cancelled after the time in Settings and their stock comes back. A payment that arrives too late is marked for refund.
 
 ## Later

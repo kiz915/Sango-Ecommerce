@@ -3,9 +3,10 @@ import { X } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ProductGrid } from "@/components/product-card";
+import { PageHead } from "@/components/room";
 import { SortSelect } from "@/components/sort-select";
 import { getProducts } from "@/lib/api";
-import { type Filters, filterProducts, HEIGHT_BANDS, inBand, money, plural, shopUrl } from "@/lib/plants";
+import { type Filters, filterProducts, HEIGHT_BANDS, inBand, money, plural, shopUrl, showpiece } from "@/lib/plants";
 
 /** Google keeps one page per plant type. Searches and other filter mixes point back to it. */
 export async function generateMetadata({ searchParams }: PageProps<"/shop">): Promise<Metadata> {
@@ -23,37 +24,58 @@ export async function generateMetadata({ searchParams }: PageProps<"/shop">): Pr
 
 export default function ShopPage({ searchParams }: PageProps<"/shop">) {
   return (
-    <div className="page pt-10">
-      <Suspense fallback={<h1 className="min-h-dvh text-5xl">Plants</h1>}>
-        <Results searchParams={searchParams} />
-      </Suspense>
-    </div>
+    <Suspense
+      fallback={
+        <div className="min-h-dvh">
+          <PageHead title="Plants" />
+        </div>
+      }
+    >
+      <Results searchParams={searchParams} />
+    </Suspense>
   );
 }
 
 async function Results({ searchParams }: Pick<PageProps<"/shop">, "searchParams">) {
   const [params, products] = await Promise.all([searchParams, getProducts()]);
   const one = (key: string) => (typeof params[key] === "string" ? params[key] : undefined);
-  const filters: Filters = { category: one("category"), height: one("height"), max: one("max"), q: one("q"), sort: one("sort") };
+  const filters: Filters = {
+    category: one("category"),
+    height: one("height"),
+    max: one("max"),
+    q: one("q"),
+    sort: one("sort"),
+  };
   const found = filterProducts(products, filters);
   const categories = [...new Set(products.map((p) => p.category))].sort();
   const category = categories.find((c) => c.toLowerCase() === filters.category?.toLowerCase());
 
+  const ofType = category ? products.filter((p) => p.category === category) : products;
+
   return (
     <>
-      <h1 className="text-5xl">{filters.q ? `Results for “${filters.q}”` : (category ?? "All plants")}</h1>
-      <div className="mt-8 grid gap-x-12 gap-y-6 lg:grid-cols-[13rem_1fr]">
+      <PageHead title={filters.q ? `Results for “${filters.q}”` : (category ?? "All plants")} plant={filters.q ? undefined : showpiece(ofType)}>
+        {filters.q ? undefined : `From ${money(Math.min(...ofType.map((p) => p.price)))}. Compare by height and price.`}
+      </PageHead>
+      <div className="page mt-8 grid gap-x-12 gap-y-6 lg:grid-cols-[13rem_1fr]">
         <aside aria-label="Filters" className="flex min-w-0 flex-col gap-6">
           <FilterGroup
             title="Type"
             current={category}
-            options={categories.map((c) => ({ key: c, label: c, count: products.filter((p) => p.category === c).length }))}
+            options={categories.map((c) => ({
+              key: c,
+              label: c,
+              count: products.filter((p) => p.category === c).length,
+            }))}
             href={(key) => shopUrl({ ...filters, category: key })}
           />
           <FilterGroup
             title="Height"
             current={filters.height}
-            options={HEIGHT_BANDS.map((b) => ({ ...b, count: products.filter((p) => inBand(p, b.key)).length }))}
+            options={HEIGHT_BANDS.map((b) => ({
+              ...b,
+              count: products.filter((p) => inBand(p, b.key)).length,
+            }))}
             href={(key) => shopUrl({ ...filters, height: key })}
           />
         </aside>
@@ -65,7 +87,10 @@ async function Results({ searchParams }: Pick<PageProps<"/shop">, "searchParams"
             <SortSelect filters={filters} />
           </div>
           {Number(filters.max) > 0 && (
-            <Link href={shopUrl({ ...filters, max: undefined })} className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-[3px] bg-wall px-4 font-medium hover:text-oxide">
+            <Link
+              href={shopUrl({ ...filters, max: undefined })}
+              className="mb-6 inline-flex min-h-11 items-center gap-2 rounded-[3px] bg-wall px-4 font-medium hover:text-oxide"
+            >
               Up to {Number(filters.max)} cm
               <X size={16} aria-label="Remove this limit" />
             </Link>
@@ -86,7 +111,12 @@ async function Results({ searchParams }: Pick<PageProps<"/shop">, "searchParams"
   );
 }
 
-function FilterGroup({ title, options, current, href }: {
+function FilterGroup({
+  title,
+  options,
+  current,
+  href,
+}: {
   title: string;
   options: { key: string; label: string; count: number }[];
   current?: string;
@@ -94,7 +124,7 @@ function FilterGroup({ title, options, current, href }: {
 }) {
   return (
     <div>
-      <h2 className="text-lg">{title}</h2>
+      <h2 className="plain text-lg">{title}</h2>
       <ul className="scroll-x -mx-4 mt-2 flex gap-2 px-4 lg:mx-0 lg:flex-col lg:gap-0 lg:px-0">
         {[{ key: undefined, label: "Any", count: null }, ...options].map((o) => {
           const active = current === o.key;

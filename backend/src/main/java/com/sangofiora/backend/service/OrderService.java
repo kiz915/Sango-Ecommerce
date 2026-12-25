@@ -110,10 +110,9 @@ public class OrderService {
     }
 
     @Transactional
-    public Order attachLink(UUID id, RazorpayClient.Link link) {
+    public Order attachRazorpayOrder(UUID id, String razorpayOrderId) {
         Order order = orders.findByIdWithLock(id).orElseThrow();
-        order.setPaymentLinkId(link.id());
-        order.setPaymentLinkUrl(link.url());
+        order.setRazorpayOrderId(razorpayOrderId);
         return order;
     }
 

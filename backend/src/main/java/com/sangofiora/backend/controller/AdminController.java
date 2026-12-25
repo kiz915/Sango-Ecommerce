@@ -74,6 +74,7 @@ public class AdminController {
     private final ShopSettingsRepository settings;
     private final ActivityLogRepository activity;
     private final DashboardService dashboard;
+    private final BackupService backups;
     private final Audit audit;
 
     @GetMapping("/me")
@@ -234,6 +235,19 @@ public class AdminController {
         s.setDeliveryDays(in.deliveryDays());
         audit.record("Changed settings", "delivery \u20b9" + in.deliveryFee() + ", free above \u20b9" + in.freeDeliveryAbove() + ", GST " + in.gstPercent() + "%");
         return settings.save(s);
+    }
+
+    @GetMapping("/backup")
+    public BackupService.Status backup() {
+        return backups.status();
+    }
+
+    /** A POST, because it is written to the history. */
+    @PostMapping(value = "/backup", produces = "application/sql;charset=UTF-8")
+    public String downloadBackup() {
+        String copy = backups.create();
+        audit.record("Downloaded a backup", "customer data included");
+        return copy;
     }
 
     @GetMapping("/activity")

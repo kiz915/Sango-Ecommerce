@@ -56,6 +56,17 @@ export async function api<T = void>(path: string, method = "GET", body?: unknown
   return data as T;
 }
 
+/** Saves an answer from the server as a file on this device. */
+export async function download(path: string, name: string) {
+  const res = await fetch(`/api/admin${path}`, { method: "POST", cache: "no-store", headers: { Authorization: `Bearer ${await token()}` } }).catch(() => null);
+  if (!res?.ok) throw new Error("The download did not work. Reload the page and try again.");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(await res.blob());
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
 /** Saves a change that customers can see, and updates the shop pages. */
 export async function publish<T = void>(path: string, method: string, body?: unknown) {
   const saved = await api<T>(path, method, body);

@@ -21,6 +21,6 @@ public record ProductInput(
         boolean active,
         @NotNull @Size(max = 20, message = "Up to 20 photos and videos") List<@Valid Photo> images) {
 
-    public record Photo(@NotBlank @Size(max = 1000) @Pattern(regexp = "https?://.+|/uploads/.+", message = "Upload the photo first") String url,
+    public record Photo(@NotBlank @Size(max = 1000) @Pattern(regexp = "https?://.+|/(uploads|photos)/.+", message = "Upload the photo first") String url,
                         @Size(max = 200) String alt, boolean cutout, String kind) {}
 }

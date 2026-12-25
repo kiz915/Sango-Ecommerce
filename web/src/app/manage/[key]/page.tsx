@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { BackupProblem } from "@/admin/backups";
 import { useApi, useBase } from "@/admin/client";
 import type { Dashboard } from "@/admin/types";
 import { Title, Waiting } from "@/admin/ui";
@@ -45,6 +46,7 @@ export default function Today() {
           Emails are off, so customers and you get no order emails. Set RESEND_API_KEY and MAIL_FROM on the server to turn them on.
         </p>
       )}
+      <BackupProblem />
       <Sales days={d.days} />
       <div className="mt-14 grid gap-12 md:grid-cols-2">
         <section>
