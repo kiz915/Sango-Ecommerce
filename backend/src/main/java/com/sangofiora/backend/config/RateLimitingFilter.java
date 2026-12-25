@@ -5,16 +5,20 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.security.MessageDigest;
 import java.util.ArrayDeque;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
+
+import static java.nio.charset.StandardCharsets.UTF_8;
 
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 5)
@@ -31,6 +35,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     private static final int LIMIT_CHECKOUT = 10;
     private static final int LIMIT_CATALOG = 1200; // the web server reads products for every visitor
     private static final int LIMIT_GENERAL = 120;
+
+    private final String proxyKey;
+
+    public RateLimitingFilter(@Value("${app.proxy-key:}") String proxyKey) {
+        this.proxyKey = proxyKey;
+    }
 
     private final Map<String, ArrayDeque<Long>> requestLog = new ConcurrentHashMap<>();
     private final AtomicLong lastCleanupTime = new AtomicLong(System.currentTimeMillis());
@@ -112,8 +122,12 @@ public class RateLimitingFilter extends OncePerRequestFilter {
     }
 
     private String resolveClientIp(HttpServletRequest request) {
-        // Railway's edge overwrites X-Real-IP. X-Forwarded-For can carry caller-supplied values, so it is never trusted.
-        String xRealIp = request.getHeader("X-Real-IP");
+        // X-Forwarded-For can carry caller-supplied values, so it is never trusted.
+        // With PROXY_KEY set, X-Real-IP counts only when our own website sent it. Other callers came through the
+        // hosting's edge, which puts their address in CF-Connecting-IP and refuses a request that brings its own.
+        String sentKey = request.getHeader("X-Proxy-Key");
+        boolean believed = proxyKey.isBlank() || sentKey != null && MessageDigest.isEqual(sentKey.getBytes(UTF_8), proxyKey.getBytes(UTF_8));
+        String xRealIp = request.getHeader(believed ? "X-Real-IP" : "CF-Connecting-IP");
         if (xRealIp != null && !xRealIp.isBlank()) {
             return xRealIp.trim();
         }

@@ -1,3 +1,5 @@
+import { apiHeaders } from "@/lib/visitor";
+
 /**
  * Photo and video uploads. Everything else under /api goes to the Java server through
  * the rewrite in next.config.ts, but Next.js cuts rewritten requests off at 10 MB and
@@ -16,8 +18,9 @@ export async function POST(request: Request) {
   if (length > MAX_BYTES) return refuse(413, "That file is too big. Videos can be up to 50 MB.");
 
   const headers = new Headers({ authorization });
-  for (const name of ["content-type", "content-length", "x-real-ip"]) {
-    const value = request.headers.get(name);
+  const known = apiHeaders(request.headers);
+  for (const name of ["content-type", "content-length", "x-real-ip", "x-proxy-key"]) {
+    const value = known.get(name);
     if (value) headers.set(name, value);
   }
 

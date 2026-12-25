@@ -1,0 +1,61 @@
+# Render reads this file (New, Blueprint). It makes both servers and asks for the values marked "sync: false".
+# Before real customers: change both "plan: free" lines to a paid plan. A free server sleeps after 15 minutes without visitors.
+services:
+  - type: web
+    name: sango-fiora-api
+    runtime: docker
+    rootDir: backend
+    region: singapore
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: JAVA_OPTS # fits Java into 512 MB and starts it faster. Remove on a server with 2 GB
+        value: -XX:MaxRAMPercentage=45 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -XX:ReservedCodeCacheSize=48m
+      - key: DB_POOL_SIZE
+        value: 5
+      - key: SUPABASE_URL
+        value: https://dsntocssnmqyeeeltfiy.supabase.co
+      - key: FRONTEND_URL
+        fromService: { type: web, name: sango-fiora, envVarKey: RENDER_EXTERNAL_URL }
+      - key: PROXY_KEY
+        generateValue: true
+      - key: RAZORPAY_WEBHOOK_SECRET
+        generateValue: true
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+  - type: web
+    name: sango-fiora
+    runtime: docker
+    rootDir: web
+    region: singapore
+    plan: free
+    envVars:
+      - key: API_URL
+        fromService: { type: web, name: sango-fiora-api, envVarKey: RENDER_EXTERNAL_URL }
+      - key: SITE_URL
+        fromService: { type: web, name: sango-fiora, envVarKey: RENDER_EXTERNAL_URL }
+      - key: PROXY_KEY
+        fromService: { type: web, name: sango-fiora-api, envVarKey: PROXY_KEY }
+      - key: SUPABASE_URL
+        value: https://dsntocssnmqyeeeltfiy.supabase.co
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: ADMIN_PATH
+        sync: false

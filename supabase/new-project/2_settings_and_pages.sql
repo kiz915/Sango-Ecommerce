@@ -54,7 +54,7 @@ To deliver your orders, take payment, send you order updates, answer your questi
 
 - Razorpay, to take payments. We never see your full card details.
 - Supabase, which stores our orders.
-- Railway, which hosts this website.
+- Render, which hosts this website.
 - Resend, which sends our emails.
 - Delivery companies, who need your name, address and phone number.
 
