@@ -73,7 +73,7 @@ The admin is at `SITE_URL/manage/ADMIN_PATH`. Save that link. Nothing on the sit
 
 ## 6. Fill the shop
 
-1. **Plants, Upload many photos:** choose all files in `backend/uploads/plants` on this computer. This moves every photo into Supabase. Until then the plants show without photos.
+1. **Photos:** the first photos come with the website (`web/public/photos`). Add or replace photos in the admin; those are kept in Supabase.
 2. **Settings:** phone, WhatsApp, email, address, delivery charge.
 3. **Pages:** read Returns, Privacy and Terms, and add the legal business name. Have someone who knows Indian consumer law check them.
 4. **Plants:** check every price, stock count and description. Old prices that were made up are not shown.

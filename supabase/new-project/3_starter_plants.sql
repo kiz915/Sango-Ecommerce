@@ -114,7 +114,13 @@ with texts (name, description) as (values
   ('tropical-green-foliage-tree-85cm', 'Tropical Green Foliage Tree', '', 'Trees', '85cm', 2896)
 )
 insert into public.products (slug, name, variant, category, size, price, mrp, image, description, stock)
-select p.slug, p.name, p.variant, p.category, p.size, p.price, p.price, '/images/products/' || p.slug || '.jpg', t.description, 100
+select p.slug, p.name, p.variant, p.category, p.size, p.price, p.price, '', t.description, 100
 from plants p join texts t on t.name = p.name;
 
-insert into public.product_images (product_id, url, alt_text) select id, image, name from public.products;
+-- The photos are in web/public/photos: __1 is the cut-out, __2 the normal photo. Sago Palm has none, two plants have no cut-out.
+insert into public.product_images (product_id, url, alt_text, position, cutout)
+select p.id, '/photos/' || p.slug || '__' || n || '.webp', p.name, n - 1, n = 1
+from public.products p cross join generate_series(1, 2) n
+where p.slug <> 'sago-palm-tree-70cm'
+  and not (n = 1 and p.slug in ('cherry-blossom-tree-white-195cm', 'topiary-bay-laurel-double-boll-tree-150cm'));
+update public.products p set image = coalesce((select url from public.product_images i where i.product_id = p.id order by position limit 1), '');

@@ -55,6 +55,8 @@ export async function getPage(slug: string): Promise<TextPage | null> {
   return known ? get<TextPage>(`/api/pages/${encodeURIComponent(slug)}`) : null;
 }
 
+/** The first photos came with the website (public/photos). Photos added in the admin have a full address. */
 function photoUrl(url: string) {
+  if (url.startsWith("/photos/")) return url;
   return new URL(url, process.env.API_URL).href;
 }

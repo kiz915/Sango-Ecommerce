@@ -159,7 +159,7 @@ function jsonLd(p: Product, reviews: Review[]) {
       name: `Artificial ${titleOf(p)}, ${sizeLabel(p.size)}`,
       sku: p.slug,
       description: p.description || undefined,
-      image: photosOf(p),
+      image: photosOf(p).map((url) => new URL(url, site).href),
       category: p.category,
       offers: {
         "@type": "Offer",
