@@ -76,5 +76,6 @@ export type Review = {
   createdAt: string;
 };
 
+export type Backup = { daily: boolean; last: string | null; copies: number; problem: string | null };
 export type SitePage = { slug: string; title: string; body: string };
 export type Activity = { id: string; actor: string; action: string; detail: string | null; createdAt: string };

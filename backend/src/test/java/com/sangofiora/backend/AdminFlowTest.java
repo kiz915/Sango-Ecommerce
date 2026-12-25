@@ -124,6 +124,17 @@ class AdminFlowTest {
     }
 
     @Test
+    void onlyTheOwnerCanDownloadABackup() throws Exception {
+        assertEquals(401, call("POST", "/api/admin/backup", null, null).statusCode());
+        assertEquals(403, call("POST", "/api/admin/backup", null, token("other@shop.test", "aal2", "google")).statusCode());
+        HttpResponse<String> copy = call("POST", "/api/admin/backup", null, admin);
+        assertEquals(200, copy.statusCode());
+        assertTrue(copy.body().contains("insert into public.products"));
+        assertTrue(ok(call("GET", "/api/admin/activity", null, admin)).toString().contains("Downloaded a backup"));
+        assertFalse(ok(call("GET", "/api/admin/backup", null, admin)).path("daily").asBoolean());
+    }
+
+    @Test
     void addsAndEditsAProduct() throws Exception {
         JsonNode p = ok(call("POST", "/api/admin/products", product("New Palm", 500, 10, null, true), admin));
         String id = p.path("id").asText(), slug = p.path("slug").asText();

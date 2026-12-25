@@ -94,6 +94,7 @@ Tick each one:
 - [ ] Mark an order as delivered, write a review from the email link, and approve it.
 - [ ] Add a plant with a photo and a video (MP4; iPhone MOV files are refused). It shows in the shop.
 - [ ] Sign in to the admin with another Google account. It is refused.
+- [ ] Admin, Settings, Backups shows today as the last backup (it takes a few minutes after the server starts). Press "Download a backup now" and keep the file somewhere private.
 
 ## 8. Go live
 
@@ -105,3 +106,18 @@ Tick each one:
 6. [Google Search Console](https://search.google.com/search-console): add the domain and send in `SITE_URL/sitemap.xml`.
 
 **To go back** before point 4: move the domain back to the old service. After point 4 the old site no longer works.
+
+## Backups
+
+The server saves one copy of the shop's data each day to a private Supabase folder called `backups`, and keeps 30 days. It makes the folder itself.
+These copies are in the same Supabase project as the shop. **Once a week, download one** (Admin, Settings, Backups), so you still have your data if the whole project is lost.
+Photo files are not in the backup. Keep the originals.
+
+**To bring data back:**
+
+1. Get the copy: your downloaded `.sql` file, or Supabase, Storage, `backups` (unpack the `.gz` first).
+2. Download a fresh backup too, in case you need to undo this.
+3. Paste the copy into Supabase, SQL Editor, and run it. Missing rows come back. Rows that still exist are not changed.
+4. To return to that day completely, remove the two dashes in front of `truncate` before you run it. **Everything newer than the copy is then lost.**
+
+If the file is too big for the SQL Editor, run it with `psql` and the connection address from Supabase, Connect.

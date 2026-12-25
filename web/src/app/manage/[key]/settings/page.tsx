@@ -1,5 +1,6 @@
 "use client";
 
+import { Backups } from "@/admin/backups";
 import { publish, useApi } from "@/admin/client";
 import { Field, Form, number, Title, Waiting } from "@/admin/ui";
 import type { Shop } from "@/lib/types";
@@ -50,6 +51,7 @@ export default function SettingsPage() {
           <Field label="GST in percent" name="gstPercent" type="number" inputMode="numeric" min={0} max={28} defaultValue={s.gstPercent} help="Keep 0 until the shop is registered for GST" />
         </div>
       </Form>
+      <Backups />
     </>
   );
 }
