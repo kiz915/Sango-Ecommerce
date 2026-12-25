@@ -4,16 +4,14 @@ Do the steps in order. The old site stays online and untouched until step 8.
 **Do not merge this branch into `main` before then:** the old service is built from `main`, and its files are no longer in this branch.
 Type keys only into the Railway, Supabase, Razorpay and Resend websites. Never put them in a chat or in the code.
 
-## 1. Database (Supabase)
+## 1. Database (Supabase): done on 25 December 2026
 
-1. Make a backup: Database, Backups. On the free plan there is none, so open Table Editor and export `products`, `orders`, `order_items`, `coupons` and `enquiries` as CSV.
-2. In SQL Editor, run these files one at a time, in this order. Each must finish with "Success":
-   1. `supabase/migrations/20261224_security_and_stock_fixes.sql`
-   2. `supabase/migrations/20261225_checkout_and_product_photos.sql`
-   3. `supabase/migrations/20261226_admin_reviews_emails.sql`
-3. **Do not run `supabase/after-launch.sql` yet.** It cuts off the old site.
+The project `sango-fiora` is in the client's Supabase account (Free plan, Mumbai). Its tables, 75 starter plants, page texts and photo storage are ready.
+It was made with the three files in `supabase/new-project`. Do not run the files in `supabase/migrations` or `supabase/after-launch.sql` on it: those are for the old project.
 
-The old site keeps working after these files.
+- **Database password:** Supabase, Database, Settings, Reset database password. Type it straight into Railway in step 3.
+- **Coupons** start switched off. Switch on the ones you want in the admin.
+- **The old project** is untouched. Orders made there do not appear in the new shop. Keep it until every old order is finished.
 
 ## 2. Accounts
 
@@ -101,11 +99,11 @@ Tick each one:
 1. Razorpay in Live mode: make a live key and a live webhook. Put them into the `api` variables.
 2. Move your domain from the old service to `web`. Change `SITE_URL`, `FRONTEND_URL`, the Supabase redirect address and the webhook address to the domain.
 3. Buy the cheapest plant with real money, then refund it in the admin.
-4. Wait until the old site has no unpaid orders in progress, then run `supabase/after-launch.sql`.
+4. Wait until the old site has no unpaid orders in progress.
 5. Stop the old Railway service. Delete it after a week without problems. Then merge the branch into `main` and set both new services to `main`.
 6. [Google Search Console](https://search.google.com/search-console): add the domain and send in `SITE_URL/sitemap.xml`.
 
-**To go back** before point 4: move the domain back to the old service. After point 4 the old site no longer works.
+**To go back** before point 5: move the domain back to the old service.
 
 ## Backups
 
