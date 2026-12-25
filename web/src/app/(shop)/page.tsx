@@ -1,6 +1,7 @@
 import { Daylight } from "@/components/daylight";
 import { LineUp } from "@/components/line-up";
 import { ProductGrid } from "@/components/product-card";
+import { Sun } from "@/components/room";
 import { Rooms } from "@/components/rooms";
 import { YourWall } from "@/components/your-wall";
 import { getProducts, getShop } from "@/lib/api";
@@ -59,8 +60,9 @@ export default async function Home() {
         </section>
       )}
 
-      <section aria-label="Delivery and payment" className="-mb-24 mt-24 border-b border-cream/15 bg-night text-cream">
-        <dl className="page grid gap-10 py-16 md:grid-cols-3 lg:py-24">
+      <section aria-label="Delivery and payment" className="room sunlit -mb-24 mt-24 [--floor:3.5rem]">
+        <Sun />
+        <dl className="page relative z-10 grid gap-10 pb-28 pt-16 md:grid-cols-3 lg:pb-36 lg:pt-24">
           <Fact term="Delivery">
             {shop.deliveryFee === 0
               ? "Free on every order."
@@ -78,7 +80,7 @@ function Fact({ term, children }: { term: string; children: React.ReactNode }) {
   return (
     <div className="rise-in">
       <dt className="display text-4xl">{term}</dt>
-      <dd className="mt-3 max-w-[32ch] text-lg opacity-85">{children}</dd>
+      <dd className="mt-3 max-w-[32ch] text-lg">{children}</dd>
     </div>
   );
 }
