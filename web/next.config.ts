@@ -11,15 +11,16 @@ const imageHosts = [process.env.IMAGE_HOSTS ?? "", process.env.SUPABASE_URL ? ne
   .split(",").map((h) => h.trim()).filter(Boolean);
 
 // Next.js needs inline scripts on pages that are made in advance. Everything else is limited to this site,
-// the photo storage and Supabase, so a planted script could not send data anywhere else.
+// the photo storage, Supabase and Razorpay's payment window, so a planted script could not send data anywhere else.
 const files = [...imageHosts.map((h) => `https://${h}`), ...(localPhotos ? [api.origin] : [])].join(" ");
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${files}`,
   `media-src 'self' blob: ${files}`,
-  `connect-src 'self' ${process.env.SUPABASE_URL ?? ""}`,
+  `connect-src 'self' https://lumberjack.razorpay.com ${process.env.SUPABASE_URL ?? ""}`,
+  "frame-src https://api.razorpay.com https://checkout.razorpay.com",
   "font-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",

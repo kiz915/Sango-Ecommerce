@@ -39,10 +39,10 @@ public class SecurityConfig {
                         .requestMatchers("/error", "/actuator/health/**", "/actuator/info").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health", "/api/products/**", "/api/shop", "/api/pages/**",
                                 "/uploads/**").permitAll()
-                        // Guest checkout. Orders are read by random UUID; the webhook is checked by its signature.
+                        // Guest checkout. Orders are read by random UUID; payments and the webhook are checked by signature.
                         .requestMatchers(HttpMethod.GET, "/api/orders/{id}").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/contact", "/api/checkout", "/api/checkout/quote", "/api/orders/find",
-                                "/api/orders/{id}/reviews", "/api/webhooks/razorpay").permitAll()
+                                "/api/orders/{id}/payment", "/api/orders/{id}/reviews", "/api/webhooks/razorpay").permitAll()
                         .anyRequest().denyAll())
                 .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();

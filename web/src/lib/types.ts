@@ -53,7 +53,8 @@ export type Order = {
   orderId: string;
   status: string;
   paymentStatus: string;
-  paymentUrl: string | null;
+  /** Only while the order can still be paid. Amount is in paise. */
+  payment: { key: string; razorpayOrderId: string; amount: number; secondsLeft: number } | null;
   firstName: string;
   city: string;
   estimatedDelivery: string | null;

@@ -19,7 +19,7 @@ import java.util.UUID;
 @Slf4j
 public class CheckoutService {
 
-    /** Extra time after the payment link expires, for a payment already under way. */
+    /** Extra time after the payment window closes, for a payment already under way. */
     private static final int GRACE_MINUTES = 5;
 
     private final OrderService orderService;
@@ -33,19 +33,31 @@ public class CheckoutService {
 
         Order order = orderService.create(request, userId);
         try {
-            return orderService.attachLink(order.getId(), razorpay.createLink(order));
+            return orderService.attachRazorpayOrder(order.getId(), razorpay.createOrder(order));
         } catch (PaymentGatewayException e) {
-            orderService.releaseUnpaid(order.getId(), "The payment page could not be opened.");
+            orderService.releaseUnpaid(order.getId(), "The payment window could not be opened.");
             throw e;
         }
+    }
+
+    /**
+     * Called when the payment window reports success. The signature shows that the report is real; the amount is
+     * then read from Razorpay itself. If Razorpay is slow, the order stays unpaid here and the order page keeps asking.
+     */
+    public Order verify(UUID id, String razorpayOrderId, String paymentId, String signature) {
+        Order order = orders.findById(id).orElseThrow(() -> new NoSuchElementException("Order not found"));
+        if (!razorpayOrderId.equals(order.getRazorpayOrderId()) || !razorpay.isValidPayment(razorpayOrderId, paymentId, signature)) {
+            throw new IllegalArgumentException("This payment could not be verified.");
+        }
+        return refresh(id);
     }
 
     /** Asks Razorpay directly, so the customer sees the result even if the webhook is late. */
     public Order refresh(UUID id) {
         Order order = orders.findById(id).orElseThrow(() -> new NoSuchElementException("Order not found"));
-        if (OrderService.PENDING.equals(order.getStatus()) && order.getPaymentLinkId() != null) {
+        if (OrderService.PENDING.equals(order.getStatus()) && order.getRazorpayOrderId() != null) {
             try {
-                RazorpayClient.Payment payment = razorpay.findPayment(order.getPaymentLinkId());
+                RazorpayClient.Payment payment = razorpay.findPayment(order.getRazorpayOrderId());
                 if (payment != null) return orderService.confirmPaid(order.getOrderId(), payment);
             } catch (PaymentGatewayException e) {
                 log.warn("Could not check payment for {}: {}", order.getOrderId(), e.getMessage());
@@ -59,9 +71,9 @@ public class CheckoutService {
         for (UUID id : orders.findUnpaidExpiredBefore(OffsetDateTime.now().minusMinutes(GRACE_MINUTES))) {
             try {
                 Order order = orders.findById(id).orElseThrow();
-                if (order.getPaymentLinkId() != null) {
+                if (order.getRazorpayOrderId() != null) {
                     // If Razorpay cannot be reached this throws, and the order is left for the next run
-                    RazorpayClient.Payment payment = razorpay.findPayment(order.getPaymentLinkId());
+                    RazorpayClient.Payment payment = razorpay.findPayment(order.getRazorpayOrderId());
                     if (payment != null) {
                         orderService.confirmPaid(order.getOrderId(), payment);
                         continue;

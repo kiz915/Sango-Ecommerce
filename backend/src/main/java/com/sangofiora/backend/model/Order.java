@@ -119,11 +119,9 @@ public class Order {
     @Column(name = "refund_id")
     private String refundId;
 
+    /** The column keeps its older name, so the live database needs no change. */
     @Column(name = "payment_link_id")
-    private String paymentLinkId;
-
-    @Column(name = "payment_link_url", columnDefinition = "TEXT")
-    private String paymentLinkUrl;
+    private String razorpayOrderId;
 
     @Column(name = "payment_expires_at")
     private OffsetDateTime paymentExpiresAt;

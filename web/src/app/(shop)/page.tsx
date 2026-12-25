@@ -69,7 +69,7 @@ export default async function Home() {
               : `Free on orders of ${money(shop.freeDeliveryAbove)} or more. ${money(shop.deliveryFee)} on smaller orders.`}
           </Fact>
           <Fact term="Arrives in">About {plural(shop.deliveryDays, "day")} after your payment is confirmed.</Fact>
-          <Fact term="Payment">UPI, card or net banking on Razorpay&rsquo;s secure page.</Fact>
+          <Fact term="Payment">UPI, card or net banking in Razorpay&rsquo;s secure window.</Fact>
         </dl>
       </section>
     </>

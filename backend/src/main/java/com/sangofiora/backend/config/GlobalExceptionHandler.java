@@ -32,7 +32,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleGateway(RuntimeException ex) {
         log.error("Payment gateway: {}", ex.getMessage());
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
-                .body(Map.of("error", "The payment page could not be opened. You have not been charged. Please try again."));
+                .body(Map.of("error", "The payment window could not be opened. You have not been charged. Please try again."));
     }
 
     @ExceptionHandler({java.util.NoSuchElementException.class,

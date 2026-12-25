@@ -7,6 +7,7 @@ import { type Errors, Field, FieldError, indianMobile, invalid } from "@/compone
 import { useCart, useQuote } from "@/lib/cart";
 import { CART_ORDER_KEY } from "@/lib/order";
 import { money, sizeLabel } from "@/lib/plants";
+import { loadRazorpay, pay } from "@/lib/razorpay";
 import type { CartItem, Order } from "@/lib/types";
 
 const STATES = [
@@ -65,11 +66,8 @@ export function CheckoutForm() {
   const [sending, setSending] = useState(false);
   const { quote, failed } = useQuote(items, coupon, email);
 
-  // Coming back from the payment page can restore this page exactly as it was left, with the button disabled
   useEffect(() => {
-    const wake = () => setSending(false);
-    window.addEventListener("pageshow", wake);
-    return () => window.removeEventListener("pageshow", wake);
+    loadRazorpay().catch(() => {}); // tried again when the customer pays
   }, []);
 
   if (items.length === 0) {
@@ -105,9 +103,18 @@ export function CheckoutForm() {
       if (result.order?.status === "Cancelled") result = await placeOrder(body, true);
       if (result.order) {
         if (!buy) sessionStorage.setItem(CART_ORDER_KEY, result.order.id);
-        if (result.order.paymentUrl) window.location.assign(result.order.paymentUrl);
-        else router.push(`/order/${result.order.id}`);
-        return; // stays disabled while the payment page opens
+        const done = result.order.payment
+          ? await pay(result.order, { name: details.name, email: details.email, contact: `+91${body.phone}` })
+          : { paid: true, failed: false };
+        if (done.paid) {
+          router.push(`/order/${result.order.id}`);
+          return; // stays disabled while the order page opens
+        }
+        setErrors({
+          form: `${done.failed ? "The payment did not go through." : "You closed the payment window before paying."} Your plants are kept for a short time. Press the button to try again.`,
+        });
+        setSending(false);
+        return;
       }
       setErrors(result.errors);
       const first = [...form.elements].find((el) => (el as HTMLInputElement).name in result.errors) as HTMLElement | undefined;
@@ -160,9 +167,9 @@ export function CheckoutForm() {
             </p>
           )}
           <button className="btn w-full text-lg" disabled={sending || !quote || quote.total <= 0 || missing || Boolean(short)}>
-            {sending ? "Opening the payment page" : quote ? `Proceed to payment, ${money(quote.total)}` : "Proceed to payment"}
+            {sending ? "Opening the payment window" : quote ? `Proceed to payment, ${money(quote.total)}` : "Proceed to payment"}
           </button>
-          <p className="text-muted">You will pay by UPI, card or net banking on Razorpay&rsquo;s page, then come back here.</p>
+          <p className="text-muted">You will pay by UPI, card or net banking in Razorpay&rsquo;s secure window.</p>
         </div>
       </form>
 

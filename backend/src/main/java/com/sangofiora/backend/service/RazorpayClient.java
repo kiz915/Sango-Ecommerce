@@ -18,57 +18,53 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
-/** Talks to Razorpay Payment Links: the customer pays on Razorpay's own page. */
+/** Talks to Razorpay Standard Checkout: the customer pays in Razorpay's window on top of our page. */
 @Component
 public class RazorpayClient {
-
-    public record Link(String id, String url) {}
 
     /** What was actually paid. Amount is in paise. */
     public record Payment(String id, long amount, String currency) {}
 
     private final AppProperties.Razorpay config;
-    private final String siteUrl;
     private final ObjectMapper json = new ObjectMapper();
     private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
 
     public RazorpayClient(AppProperties properties) {
         this.config = properties.getRazorpay();
-        this.siteUrl = properties.getFrontend().getUrl().replaceAll("/+$", "");
     }
 
-    public Link createLink(Order order) {
-        Map<String, Object> customer = new LinkedHashMap<>();
-        customer.put("name", order.getCustomerName());
-        customer.put("contact", "+91" + order.getCustomerPhone());
-        customer.put("email", order.getCustomerEmail());
+    /** Public: the browser needs it to open the payment window. The secret never leaves this server. */
+    public String keyId() { return config.getKeyId(); }
 
+    /** Tells Razorpay what is about to be paid, so the amount cannot be changed in the browser. */
+    public String createOrder(Order order) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("amount", order.getNetTotal() * 100L);
         body.put("currency", "INR");
-        body.put("reference_id", order.getOrderId());
-        body.put("description", "Order " + order.getOrderId());
-        body.put("customer", customer);
-        body.put("notify", Map.of("sms", false, "email", false));
-        body.put("expire_by", order.getPaymentExpiresAt().toEpochSecond());
-        body.put("callback_url", siteUrl + "/order/" + order.getId());
-        body.put("callback_method", "get");
-
-        JsonNode res = call("POST", "/v1/payment_links", body, null);
-        return new Link(res.path("id").asText(), res.path("short_url").asText());
+        body.put("receipt", order.getOrderId());
+        // Take the money at once, whatever the account's own setting is
+        body.put("payment", Map.of("capture", "automatic",
+                "capture_options", Map.of("automatic_expiry_period", 12, "refund_speed", "normal")));
+        return call("POST", "/v1/orders", body, null).path("id").asText();
     }
 
-    /** The captured payment for this link, or null if it has not been paid. */
-    public Payment findPayment(String linkId) {
-        JsonNode res = call("GET", "/v1/payment_links/" + linkId, null, null);
-        if (!"paid".equals(res.path("status").asText())) return null;
-        String paymentId = null;
-        for (JsonNode p : res.path("payments")) {
-            if ("captured".equals(p.path("status").asText())) paymentId = p.path("payment_id").asText();
+    /** The captured payment for this Razorpay order, or null if it has not been paid. */
+    public Payment findPayment(String razorpayOrderId) {
+        for (JsonNode p : call("GET", "/v1/orders/" + razorpayOrderId + "/payments", null, null).path("items")) {
+            // A refunded payment was captured before
+            if (List.of("captured", "refunded").contains(p.path("status").asText())) {
+                return new Payment(p.path("id").asText(), p.path("amount").asLong(), p.path("currency").asText());
+            }
         }
-        return new Payment(paymentId, res.path("amount_paid").asLong(), res.path("currency").asText());
+        return null;
+    }
+
+    /** Razorpay signs the result of the payment window with the key secret. */
+    public boolean isValidPayment(String razorpayOrderId, String paymentId, String signature) {
+        return isSigned((razorpayOrderId + "|" + paymentId).getBytes(StandardCharsets.UTF_8), config.getKeySecret(), signature);
     }
 
     /** @return the id of the refund made with this key, or null */
@@ -86,11 +82,15 @@ public class RazorpayClient {
 
     /** Must be given the exact bytes received: re-writing the JSON would change the signature. */
     public boolean isValidWebhook(byte[] rawBody, String signature) {
-        if (config.getWebhookSecret().isBlank() || signature == null) return false;
+        return isSigned(rawBody, config.getWebhookSecret(), signature);
+    }
+
+    private static boolean isSigned(byte[] content, String secret, String signature) {
+        if (secret.isBlank() || signature == null) return false;
         try {
             Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(config.getWebhookSecret().getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
-            byte[] expected = HexFormat.of().formatHex(mac.doFinal(rawBody)).getBytes(StandardCharsets.UTF_8);
+            mac.init(new SecretKeySpec(secret.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] expected = HexFormat.of().formatHex(mac.doFinal(content)).getBytes(StandardCharsets.UTF_8);
             return MessageDigest.isEqual(expected, signature.getBytes(StandardCharsets.UTF_8));
         } catch (java.security.GeneralSecurityException e) {
             throw new IllegalStateException(e);

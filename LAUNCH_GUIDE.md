@@ -67,7 +67,7 @@ The admin is at `SITE_URL/manage/ADMIN_PATH`. Save that link. Nothing on the sit
 ## 5. Connect them
 
 1. **Supabase**, Authentication, URL Configuration, Redirect URLs: add the full admin address.
-2. **Razorpay** (Test mode), Webhooks: add `SITE_URL/api/webhooks/razorpay`, the same secret as `RAZORPAY_WEBHOOK_SECRET`, and the event `payment_link.paid`.
+2. **Razorpay** (Test mode), Webhooks: add `SITE_URL/api/webhooks/razorpay`, the same secret as `RAZORPAY_WEBHOOK_SECRET`, and the event `order.paid`.
 3. Open the admin, sign in with Google and set up the authenticator app. Keep a second device or a copy of the setup key: without it you cannot get in.
 4. **Supabase**, Authentication: turn off "Allow new users to sign up".
 
