@@ -3,7 +3,9 @@ package com.sangofiora.backend.service;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.sangofiora.backend.model.Enquiry;
+import com.sangofiora.backend.model.Product;
 import com.sangofiora.backend.repository.EnquiryRepository;
+import com.sangofiora.backend.repository.ProductRepository;
 import com.sun.net.httpserver.HttpServer;
 import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.Table;
@@ -41,6 +43,7 @@ class BackupServiceTest {
 
     @Autowired private BackupService backups;
     @Autowired private EnquiryRepository enquiries;
+    @Autowired private ProductRepository products;
     @Autowired private EntityManagerFactory entities;
     @Autowired private JdbcTemplate db;
 
@@ -92,6 +95,8 @@ class BackupServiceTest {
 
     @Test
     void savesOneCopyADayInAPrivateFolderAndKeepsThirty() throws Exception {
+        products.save(Product.builder().slug("backup-palm").name("Backup Palm").category("Palms").price(100).mrp(100)
+                .image("").stock(1).isActive(false).build());
         for (int i = 1; i <= 35; i++) files.put("sango-" + LocalDate.of(2026, 1, 1).plusDays(i) + ".sql.gz", new byte[0]);
         files.put("something-else.txt", new byte[0]);
         backups.daily();
@@ -99,7 +104,7 @@ class BackupServiceTest {
         LocalDate today = LocalDate.now(ZoneId.of("Asia/Kolkata"));
         byte[] first = files.get("sango-" + today + ".sql.gz");
         String sql = new String(new GZIPInputStream(new ByteArrayInputStream(first)).readAllBytes(), StandardCharsets.UTF_8);
-        assertTrue(sql.contains("insert into public.products"));
+        assertTrue(sql.contains("insert into public.products (") && sql.contains("'backup-palm'"));
         assertEquals(31, files.size());
         assertTrue(files.containsKey("something-else.txt"), "only its own files are removed");
 
