@@ -2,14 +2,14 @@
 
 Do the steps in order. The old site stays online and untouched until step 8.
 **Do not merge this branch into `main` before then:** the old service is built from `main`, and its files are no longer in this branch.
-Type keys only into the Render, Supabase, Razorpay and Resend websites. Never put them in a chat or in the code.
+Type keys only into the Railway, Supabase, Razorpay and Resend websites. Never put them in a chat or in the code.
 
 ## 1. Database (Supabase): done on 25 December 2026
 
 The project `sango-fiora` is in the client's Supabase account (Free plan, Mumbai). Its tables, 75 starter plants, page texts and photo storage are ready.
 It was made with the three files in `supabase/new-project`. Do not run the files in `supabase/migrations` or `supabase/after-launch.sql` on it: those are for the old project.
 
-- **Database password:** Supabase, Database, Settings, Reset database password. Type it straight into Render in step 3.
+- **Database password:** Supabase, Database, Settings, Reset database password. Type it straight into Railway in step 3.
 - **Coupons** start switched off. Switch on the ones you want in the admin.
 - **The old project** is untouched. Orders made there do not appear in the new shop. Keep it until every old order is finished.
 
@@ -21,41 +21,53 @@ It was made with the three files in `supabase/new-project`. Do not run the files
 | **Resend** | Make an account, add your domain, and add the DNS records it shows. Then make an API key |
 | **Supabase**, Authentication | Sign In / Providers: Google on. Multi-Factor: TOTP on |
 
-## 3. Render: both servers
+## 3. Railway: the Java server
 
-`render.yaml` tells Render everything except the private values.
+Sign up at [railway.com](https://railway.com) with the client's email and connect GitHub. Make a new project, then a service from this repository. Name it `api`.
 
-1. Sign up at [render.com](https://render.com) with the client's email. Connect GitHub and allow the repository `Sango-Ecommerce`.
-2. **New, Blueprint.** Choose the repository and the branch `fix/security-and-storefront`.
-3. Fill in the values it asks for:
+- **Settings:** Branch `fix/security-and-storefront`. Root directory `/backend`. Networking: Generate domain, port 8080. Healthcheck path `/api/health`. Region: Singapore.
+- **Variables:**
 
 | Name | Value |
 |---|---|
-| `SPRING_DATASOURCE_URL` | Supabase, Connect, **Session pooler** (port 5432), written as `jdbc:postgresql://HOST:5432/postgres?sslmode=require` |
-| `SPRING_DATASOURCE_USERNAME` | The user shown there: `postgres.dsntocssnmqyeeeltfiy` |
+| `PORT` | `8080` |
+| `JAVA_OPTS` | `-XX:MaxRAMPercentage=45 -XX:+UseSerialGC -XX:TieredStopAtLevel=1 -Xss512k -XX:ReservedCodeCacheSize=48m -Xmx256m` (keeps the memory cost low) |
+| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require` |
+| `SPRING_DATASOURCE_USERNAME` | `postgres.dsntocssnmqyeeeltfiy` |
 | `SPRING_DATASOURCE_PASSWORD` | The database password |
-| `SUPABASE_SERVICE_KEY` | Supabase, API keys: the secret key |
-| `SUPABASE_ANON_KEY` | Supabase, API keys: the publishable key |
+| `SUPABASE_URL` | `https://dsntocssnmqyeeeltfiy.supabase.co` |
+| `SUPABASE_SERVICE_KEY` | Supabase, API keys: the secret (service role) key |
 | `ADMIN_EMAILS` | The owner's Google email address |
-| `ADMIN_PATH` | A private word of 8 or more letters and numbers |
+| `FRONTEND_URL` | The website address from step 4, without `/` at the end |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | The test key |
+| `RAZORPAY_WEBHOOK_SECRET` | A long random word you make up |
 | `RESEND_API_KEY` | From Resend |
 | `MAIL_FROM` | `Sango Fiora <orders@YOUR-DOMAIN>` |
 
-4. Press **Deploy Blueprint**. The website reads the plants while it is built, so its first build can fail because the Java server is not ready yet.
-   Wait until `sango-fiora-api` shows **Live**, then open `sango-fiora`, **Manual Deploy, Deploy latest commit**.
+## 4. Railway: the website
 
-`SITE_URL` below means the address Render shows for `sango-fiora`. The admin is at `SITE_URL/manage/ADMIN_PATH`. Save that link. Nothing on the site links to it.
+New service from the same repository. Name it `web`. The `api` service must be running first.
 
-## 4. The free plan is only for testing
+- **Settings:** Branch `fix/security-and-storefront`. Root directory `/web`. Networking: Generate domain. Region: Singapore.
+- **Variables:**
 
-A free server sleeps after 15 minutes without visitors. The Java server then needs about 2 to 3 minutes to start (an estimate), and until then checkout and the admin do not answer.
-Payment messages, emails, stock release and the daily backup wait while it sleeps. **Open the shop a few minutes before you test.**
+| Name | Value |
+|---|---|
+| `API_URL` | `http://${{api.RAILWAY_PRIVATE_DOMAIN}}:8080` |
+| `BUILD_API_URL` | `https://${{api.RAILWAY_PUBLIC_DOMAIN}}` |
+| `SITE_URL` | This service's own address, with `https://` and without `/` at the end |
+| `SUPABASE_URL` | Same as above |
+| `SUPABASE_ANON_KEY` | Supabase, API keys: the publishable (anon) key |
+| `ADMIN_PATH` | A private word of 8 or more letters and numbers |
+
+Now set `FRONTEND_URL` on `api` to the same address as `SITE_URL`.
+
+The admin is at `SITE_URL/manage/ADMIN_PATH`. Save that link. Nothing on the site links to it.
 
 ## 5. Connect them
 
 1. **Supabase**, Authentication, URL Configuration, Redirect URLs: add the full admin address.
-2. **Razorpay** (Test mode), Webhooks: add `SITE_URL/api/webhooks/razorpay`, the secret that Render made (`sango-fiora-api`, Environment, `RAZORPAY_WEBHOOK_SECRET`), and the event `payment_link.paid`.
+2. **Razorpay** (Test mode), Webhooks: add `SITE_URL/api/webhooks/razorpay`, the same secret as `RAZORPAY_WEBHOOK_SECRET`, and the event `payment_link.paid`.
 3. Open the admin, sign in with Google and set up the authenticator app. Keep a second device or a copy of the setup key: without it you cannot get in.
 4. **Supabase**, Authentication: turn off "Allow new users to sign up".
 
@@ -84,12 +96,12 @@ Tick each one:
 
 ## 8. Go live
 
-1. **Paid plan first.** In `render.yaml` change both `plan: free` lines to `plan: 0.5c-512mb` ($7 a month each in December 2026) and push. If the Java server runs out of memory, give it `1c-2g`.
-2. Razorpay in Live mode: make a live key and a live webhook. Put them into the variables of `sango-fiora-api`.
-3. Move your domain from the old service to `sango-fiora` (Settings, Custom Domains). In Cloudflare, set the record to "DNS only". In `render.yaml` replace the `fromService` line of `SITE_URL` and of `FRONTEND_URL` with `value: https://YOUR-DOMAIN` and push. Change the Supabase redirect address and the webhook address too.
+1. **Paid plan first.** Railway, Hobby plan ($5 a month in December 2026, with $5 of usage included). Set a spending limit. On the trial or free plan the shop can stop or sleep.
+2. Razorpay in Live mode: make a live key and a live webhook. Put them into the `api` variables.
+3. Move your domain from the old service to `web`. Change `SITE_URL`, `FRONTEND_URL`, the Supabase redirect address and the webhook address to the domain.
 4. Buy the cheapest plant with real money, then refund it in the admin.
 5. Wait until the old site has no unpaid orders in progress.
-6. Stop the old Railway service. Delete it after a week without problems. Then merge the branch into `main` and set both Render services to `main`.
+6. Stop the old Railway service. Delete it after a week without problems. Then merge the branch into `main` and set both new services to `main`.
 7. [Google Search Console](https://search.google.com/search-console): add the domain and send in `SITE_URL/sitemap.xml`.
 
 **To go back** before point 6: move the domain back to the old service.
